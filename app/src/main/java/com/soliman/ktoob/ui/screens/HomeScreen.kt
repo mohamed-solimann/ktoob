@@ -1,6 +1,7 @@
 package com.soliman.ktoob.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.soliman.ktoob.data.Book
@@ -68,18 +70,34 @@ fun HomeScreen(
         ) {
             item {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BrandMark()
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("ktoob", fontFamily = Cairo, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = c.text)
-                        Text("ملخصات كتب، تقراها وتسمعها", fontFamily = Cairo, fontSize = 11.sp, color = c.muted)
-                    }
-                    GlassIconButton(Icons.Rounded.Search, onClick = onSearch)
+                    BrandMark(size = 38.dp)
                     Spacer(Modifier.width(8.dp))
-                    GlassIconButton(Icons.Rounded.NotificationsNone)
+                    Text(
+                        "ktoob",
+                        fontFamily = Cairo,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 19.sp,
+                        maxLines = 1,
+                        color = c.text,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    HomeSearchBar(modifier = Modifier.weight(1f), onClick = onSearch)
+                    Spacer(Modifier.width(8.dp))
+                    GlassIconButton(Icons.Rounded.NotificationsNone, size = 40.dp)
+                }
+            }
+
+            item {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(SampleLibrary.categories) { cat ->
+                        GlassPill(text = cat, selected = cat == selectedCategory, onClick = { onCategory(cat) })
+                    }
                 }
             }
 
@@ -141,17 +159,6 @@ fun HomeScreen(
                 }
             }
 
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(SampleLibrary.categories) { cat ->
-                        GlassPill(text = cat, selected = cat == selectedCategory, onClick = { onCategory(cat) })
-                    }
-                }
-            }
-
             item { SectionHeader("مختارات لك", action = "الكل", onAction = onSearch) }
 
             items(books) { book ->
@@ -162,11 +169,37 @@ fun HomeScreen(
 }
 
 @Composable
-private fun BrandMark() {
+private fun HomeSearchBar(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val c = KtoobPalette.colors
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(if (c.isDark) c.glassTop else Color(0xE6FFFFFF))
+            .border(1.dp, c.glassBorder, CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Search, contentDescription = null, tint = c.muted, modifier = Modifier.size(17.dp))
+        Spacer(Modifier.width(7.dp))
+        Text(
+            "ابحث عن كتاب أو مؤلف",
+            fontFamily = Cairo,
+            fontSize = 12.sp,
+            color = c.muted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+    }
+}
+
+@Composable
+private fun BrandMark(size: androidx.compose.ui.unit.Dp = 42.dp) {
     val c = KtoobPalette.colors
     Box(
         Modifier
-            .size(42.dp)
+            .size(size)
             .clip(RoundedCornerShape(14.dp))
             .background(Brush.linearGradient(listOf(c.yellow, Color(0xFFFFE08A)))),
         contentAlignment = Alignment.Center,
@@ -192,6 +225,7 @@ private fun FeaturedCard(book: Book, onClick: () -> Unit, onPlay: () -> Unit) {
                 colorEnd = book.colorEnd,
                 modifier = Modifier.fillMaxWidth().height(230.dp),
                 corner = 22.dp,
+                showMark = false,
             )
             Box(
                 Modifier

@@ -109,6 +109,40 @@ class ScreenshotTest {
     }
 
     @Test
+    @Config(sdk = [34], qualifiers = "w320dp-h640dp-xxhdpi")
+    fun homeNarrow320() {
+        shot("07_home_320dp", Route.Home) {
+            HomeScreen(
+                books = books,
+                continueBook = books.first(),
+                continueProgress = 0.42f,
+                selectedCategory = "الكل",
+                onCategory = {},
+                onOpenBook = {},
+                onPlay = {},
+                onSearch = {},
+            )
+        }
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h720dp-xxhdpi")
+    fun homeNarrow360() {
+        shot("08_home_360dp", Route.Home) {
+            HomeScreen(
+                books = books,
+                continueBook = books.first(),
+                continueProgress = 0.42f,
+                selectedCategory = "الكل",
+                onCategory = {},
+                onOpenBook = {},
+                onPlay = {},
+                onSearch = {},
+            )
+        }
+    }
+
+    @Test
     fun explore() = shot("02_explore", Route.Explore) {
         ExploreScreen(books = books, query = "", onQuery = {}, category = "الكل", onCategory = {}, onOpenBook = {}, onPlay = {})
     }
