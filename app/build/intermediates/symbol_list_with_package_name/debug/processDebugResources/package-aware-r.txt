@@ -76,6 +76,7 @@ drawable ic_call_decline_low
 drawable ic_ktoob_mark
 drawable ic_launcher_foreground
 drawable icon_background
+drawable ktoob_book_badge
 drawable media3_icon_circular_play
 drawable media3_notification_pause
 drawable media3_notification_play

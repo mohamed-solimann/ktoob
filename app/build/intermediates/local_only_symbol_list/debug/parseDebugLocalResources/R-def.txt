@@ -5,6 +5,7 @@ color brand_yellow
 color icon_bg
 drawable ic_ktoob_mark
 drawable ic_launcher_foreground
+drawable ktoob_book_badge
 font amiri_bold
 font amiri_regular
 font cairo

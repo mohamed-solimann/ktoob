@@ -20,7 +20,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -34,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,6 +52,7 @@ import com.soliman.ktoob.ui.components.GlassPill
 import com.soliman.ktoob.ui.components.HairlineProgress
 import com.soliman.ktoob.ui.components.KtoobBackdrop
 import com.soliman.ktoob.ui.components.SectionHeader
+import com.soliman.ktoob.ui.theme.Amiri
 import com.soliman.ktoob.ui.theme.Cairo
 import com.soliman.ktoob.ui.theme.KtoobPalette
 import com.soliman.ktoob.ui.theme.KtoobTheme
@@ -181,6 +188,21 @@ fun HomeScreen(
                     }
                 }
             }
+
+            item { CategorySectionHeader("المؤلفون", onClick = onSearch) }
+            item {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(books.map { it.author }.distinct()) { author ->
+                        AuthorAvatar(author, onClick = onSearch)
+                    }
+                }
+            }
+
+            item { CategorySectionHeader("الأقسام", onClick = onSearch) }
+            item { CategoriesGrid(onCategory = onCategory) }
         }
     }
 }
@@ -213,16 +235,13 @@ private fun HomeSearchBar(modifier: Modifier = Modifier, onClick: () -> Unit) {
 
 @Composable
 private fun BrandMark(size: androidx.compose.ui.unit.Dp = 42.dp) {
-    val c = KtoobPalette.colors
-    Box(
-        Modifier
+    androidx.compose.foundation.Image(
+        painter = androidx.compose.ui.res.painterResource(id = com.soliman.ktoob.R.drawable.ktoob_book_badge),
+        contentDescription = null,
+        modifier = Modifier
             .size(size)
-            .clip(RoundedCornerShape(14.dp))
-            .background(Brush.linearGradient(listOf(c.yellow, Color(0xFFFFE08A)))),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text("k", fontFamily = Cairo, fontWeight = FontWeight.Black, fontSize = 22.sp, color = c.onYellow)
-    }
+            .clip(RoundedCornerShape(size * 0.30f)),
+    )
 }
 
 @Composable
@@ -409,5 +428,98 @@ private fun PortraitBookCard(book: Book, onClick: () -> Unit, onPlay: () -> Unit
             Spacer(Modifier.width(4.dp))
             Text("${book.readingMinutes} دقيقة", fontFamily = Cairo, fontSize = 10.sp, color = c.onYellow)
         }
+    }
+}
+
+@Composable
+private fun AuthorAvatar(name: String, onClick: () -> Unit) {
+    val c = KtoobPalette.colors
+    val tints = listOf(0xFFE8C468, 0xFF9BD48C, 0xFF8FB8E0, 0xFFE59BB0, 0xFFB79BE8, 0xFF7FD3C4)
+    val tint = Color(tints[kotlin.math.abs(name.hashCode()) % tints.size])
+    Column(
+        Modifier.width(84.dp).clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(72.dp)
+                .clip(CircleShape)
+                .background(tint.copy(alpha = if (c.isDark) 0.34f else 0.42f))
+                .border(2.dp, if (c.isDark) Color(0x33FFFFFF) else Color(0xCCFFFFFF), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                name.trim().take(1),
+                fontFamily = Amiri,
+                fontWeight = FontWeight.Bold,
+                fontSize = 30.sp,
+                color = c.text,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            name,
+            fontFamily = Cairo,
+            fontSize = 10.5.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            color = c.muted,
+        )
+    }
+}
+
+@Composable
+private fun CategoriesGrid(onCategory: (String) -> Unit) {
+    val tiles = listOf(
+        "تطوير ذات" to Icons.Rounded.TrendingUp,
+        "عادات" to Icons.Rounded.Autorenew,
+        "إنتاجية" to Icons.Rounded.Bolt,
+        "علم نفس" to Icons.Rounded.Psychology,
+        "أعمال" to Icons.Rounded.Work,
+    )
+    Column(
+        Modifier.padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        tiles.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { (name, icon) ->
+                    CategoryTile(name, icon, Modifier.weight(1f)) { onCategory(name) }
+                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryTile(
+    name: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val c = KtoobPalette.colors
+    GlassCard(modifier = modifier.height(112.dp), padding = 12.dp, corner = 22.dp, onClick = onClick) {
+        Box(
+            Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(c.yellow.copy(alpha = if (c.isDark) 0.18f else 0.26f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = c.text, modifier = Modifier.size(21.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            name,
+            fontFamily = Cairo,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            color = c.text,
+        )
     }
 }
