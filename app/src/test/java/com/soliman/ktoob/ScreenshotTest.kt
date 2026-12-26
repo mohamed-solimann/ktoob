@@ -53,6 +53,7 @@ import com.soliman.ktoob.ui.KtoobBottomBar
 import com.soliman.ktoob.ui.components.GlassCard
 import com.soliman.ktoob.ui.Route
 import com.soliman.ktoob.ui.theme.KtoobTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -479,6 +480,113 @@ class ScreenshotTest {
         composeRule.onNodeWithText("حفظ").performClick()
         composeRule.waitForIdle()
         composeRule.onRoot().captureRoboImage("build/screenshots/07l_saved_after_sheet.png")
+    }
+
+    @Test
+    fun readerEditExistingMark() {
+        // A phrase in the middle of the paragraph, long enough to wrap onto the
+        // next line, so the hit test is proven on a range, not a whole paragraph.
+        val para = books.first().sections[0].paragraphs[1]
+        val mid = para.length / 2
+        val marks = androidx.compose.runtime.mutableStateListOf(
+            Highlight(0, 1, "green", "فكرة أولى", start = mid - 25, end = mid + 25),
+        )
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    ReaderScreen(
+                        book = books.first(),
+                        fontScale = 1f,
+                        onBack = {},
+                        onListen = {},
+                        highlights = marks,
+                        onRemoveHighlight = { section, paragraph, _, _ ->
+                            marks.removeAll { it.section == section && it.paragraph == paragraph }
+                        },
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val node = composeRule.onNodeWithTag("para-0-1")
+        // A hold on the saved phrase itself, not the middle of the paragraph.
+        node.performTouchInput { down(center) }
+        composeRule.mainClock.advanceTimeBy(900)
+        node.performTouchInput { up() }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/07m_edit_existing.png")
+        composeRule.onNodeWithText("حذف التظليل").assertExists()
+    }
+
+    @Test
+    fun readerEditExistingMarkDark() {
+        // A phrase in the middle of the paragraph, long enough to wrap onto the
+        // next line, so the hit test is proven on a range, not a whole paragraph.
+        val para = books.first().sections[0].paragraphs[1]
+        val mid = para.length / 2
+        val marks = androidx.compose.runtime.mutableStateListOf(
+            Highlight(0, 1, "green", "فكرة أولى", start = mid - 25, end = mid + 25),
+        )
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = true) {
+                    ReaderScreen(
+                        book = books.first(),
+                        fontScale = 1f,
+                        onBack = {},
+                        onListen = {},
+                        highlights = marks,
+                        onRemoveHighlight = { section, paragraph, _, _ ->
+                            marks.removeAll { it.section == section && it.paragraph == paragraph }
+                        },
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val node = composeRule.onNodeWithTag("para-0-1")
+        // A hold on the saved phrase itself, not the middle of the paragraph.
+        node.performTouchInput { down(center) }
+        composeRule.mainClock.advanceTimeBy(900)
+        node.performTouchInput { up() }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/07n_edit_existing_dark.png")
+        composeRule.onNodeWithText("حذف التظليل").assertExists()
+    }
+
+    @Test
+    fun readerDeleteExistingMarkClearsIt() {
+        val para = books.first().sections[0].paragraphs[1]
+        val mid = para.length / 2
+        val marks = androidx.compose.runtime.mutableStateListOf(
+            Highlight(0, 1, "green", "فكرة أولى", start = mid - 25, end = mid + 25),
+        )
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = true) {
+                    ReaderScreen(
+                        book = books.first(),
+                        fontScale = 1f,
+                        onBack = {},
+                        onListen = {},
+                        highlights = marks,
+                        onRemoveHighlight = { section, paragraph, _, _ ->
+                            marks.removeAll { it.section == section && it.paragraph == paragraph }
+                        },
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val node = composeRule.onNodeWithTag("para-0-1")
+        node.performTouchInput { down(center) }
+        composeRule.mainClock.advanceTimeBy(900)
+        node.performTouchInput { up() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("حذف التظليل").performClick()
+        composeRule.waitForIdle()
+        assertEquals(0, marks.size)
+        composeRule.onNodeWithText("حذف التظليل").assertDoesNotExist()
     }
 
     @Test

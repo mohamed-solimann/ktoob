@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.soliman.ktoob.data.Book
 import com.soliman.ktoob.data.Highlight
+import com.soliman.ktoob.data.markAt
 import androidx.compose.ui.platform.testTag
 import com.soliman.ktoob.ui.components.HighlightableText
 import com.soliman.ktoob.ui.components.HairlineProgress
@@ -277,11 +278,17 @@ fun ReaderScreen(
                                         draftNote = ""
                                         target = MarkTarget(sectionIndex, paragraphIndex, start, end, null)
                                     },
-                                    onParagraphSelected = {
-                                        val existing = marks.firstOrNull { it.isWholeParagraph }
+                                    onHold = { offset ->
+                                        // A hold inside a saved mark edits that mark: its own
+                                        // colour and note load, and the sheet offers removal.
+                                        val existing = marks.markAt(offset)
                                         draftColor = existing?.color ?: "yellow"
                                         draftNote = existing?.note ?: ""
-                                        target = MarkTarget(sectionIndex, paragraphIndex, -1, -1, existing)
+                                        target = if (existing != null && !existing.isWholeParagraph) {
+                                            MarkTarget(sectionIndex, paragraphIndex, existing.start, existing.end, existing)
+                                        } else {
+                                            MarkTarget(sectionIndex, paragraphIndex, -1, -1, existing)
+                                        }
                                     },
                                     modifier = Modifier
                                         .testTag("para-$sectionIndex-$paragraphIndex")

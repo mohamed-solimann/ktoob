@@ -69,3 +69,13 @@ data class Highlight(
 }
 
 data class Category(val name: String, val count: Int)
+
+/**
+ * The mark a hold landed on. A character range wins over a paragraph-wide mark, and
+ * the test is against the saved range itself, so a phrase in the middle of a line or
+ * one that wraps to the next line answers the same way.
+ */
+fun List<Highlight>.markAt(offset: Int): Highlight? {
+    val ranged = firstOrNull { !it.isWholeParagraph && offset >= it.start && offset < it.end }
+    return ranged ?: firstOrNull { it.isWholeParagraph }
+}

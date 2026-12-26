@@ -38,8 +38,9 @@ import androidx.compose.ui.unit.Constraints
  * boxes come from the same text layout the reader draws, so a selection in Arabic
  * text (with tashkeel) maps to the characters the person sees under the finger.
  *
- * A long press without movement marks the whole paragraph; a long press then drag
- * marks only the range between the two offsets.
+ * A long press without movement reports the offset under the finger, so a hold on an
+ * existing mark opens that mark and a hold anywhere else marks the whole paragraph;
+ * a long press then drag reports only the range between the two offsets.
  */
 @Composable
 fun HighlightableText(
@@ -49,7 +50,7 @@ fun HighlightableText(
     selectionColor: Color,
     handleColor: Color,
     onRangeSelected: (Int, Int) -> Unit,
-    onParagraphSelected: () -> Unit,
+    onHold: (Int) -> Unit,
     modifier: Modifier = Modifier,
     previewSelection: IntRange? = null,
 ) {
@@ -97,7 +98,9 @@ fun HighlightableText(
                             dragging = null
                             if (picked == null) return
                             if (!moved || picked.first == picked.last) {
-                                onParagraphSelected()
+                                // The offset under the finger, so the reader can tell
+                                // whether the hold landed on a mark that already exists.
+                                onHold(anchor)
                             } else {
                                 onRangeSelected(picked.first, picked.last + 1)
                             }
