@@ -43,6 +43,7 @@ import com.soliman.ktoob.ui.screens.ExploreScreen
 import com.soliman.ktoob.ui.screens.HomeScreen
 import com.soliman.ktoob.ui.screens.LibraryScreen
 import com.soliman.ktoob.ui.screens.PlayerScreen
+import com.soliman.ktoob.ui.screens.BookMarks
 import com.soliman.ktoob.ui.screens.ReaderScreen
 import com.soliman.ktoob.ui.screens.SettingsScreen
 import androidx.compose.material3.Text
@@ -587,6 +588,154 @@ class ScreenshotTest {
         composeRule.waitForIdle()
         assertEquals(0, marks.size)
         composeRule.onNodeWithText("حذف التظليل").assertDoesNotExist()
+    }
+
+    private fun multiBookMarks() = listOf(
+        BookMarks(
+            books[1],
+            listOf(
+                Highlight(0, 0, "green", "ده اللي فكرني بالشغل", start = 10, end = 60),
+                Highlight(1, 0, "pink", null, start = -1, end = -1),
+            ),
+        ),
+        BookMarks(
+            books[2],
+            listOf(Highlight(0, 0, "blue", "أهم فكرة", start = 0, end = 30)),
+        ),
+    )
+
+    @Test
+    fun readerMarksList() {
+        val book = books.first()
+        val marks = androidx.compose.runtime.mutableStateListOf(
+            Highlight(0, 0, "yellow", "الفكرة الأساسية", start = 0, end = 40),
+            Highlight(0, 1, "green", null, start = 20, end = 70),
+            Highlight(1, 0, "pink", "أهم نقطة عندي", start = -1, end = -1),
+        )
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    ReaderScreen(
+                        book = book, fontScale = 1f, onBack = {}, onListen = {},
+                        highlights = marks, otherBooks = multiBookMarks(),
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader-root").performTouchInput {
+            down(center)
+            moveBy(Offset(80f, 0f))
+            moveBy(Offset(80f, 0f))
+            up()
+        }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/07o_marks_list.png")
+        composeRule.onNodeWithTag("drawer-row-${book.id}-0").assertExists()
+        composeRule.onNodeWithTag("drawer-row-${books[1].id}-0").assertExists()
+    }
+
+    @Test
+    fun readerMarksListDark() {
+        val book = books.first()
+        val marks = androidx.compose.runtime.mutableStateListOf(
+            Highlight(0, 0, "yellow", "الفكرة الأساسية", start = 0, end = 40),
+            Highlight(0, 1, "green", null, start = 20, end = 70),
+            Highlight(1, 0, "pink", "أهم نقطة عندي", start = -1, end = -1),
+        )
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = true) {
+                    ReaderScreen(
+                        book = book, fontScale = 1f, onBack = {}, onListen = {},
+                        highlights = marks, otherBooks = multiBookMarks(),
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader-root").performTouchInput {
+            down(center)
+            moveBy(Offset(80f, 0f))
+            moveBy(Offset(80f, 0f))
+            up()
+        }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/07p_marks_list_dark.png")
+    }
+
+    @Test
+    fun readerMarksEmpty() {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    ReaderScreen(book = books.first(), fontScale = 1f, onBack = {}, onListen = {})
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader-root").performTouchInput {
+            down(center)
+            moveBy(Offset(80f, 0f))
+            moveBy(Offset(80f, 0f))
+            up()
+        }
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(300)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("drawer").assertExists()
+        composeRule.onRoot().captureRoboImage("build/screenshots/07q_marks_empty.png")
+        composeRule.onNodeWithText("لا توجد تظليلات في مكتبتك بعد").assertExists()
+    }
+
+    @Test
+    fun readerOtherBookRowOpensThatBook() {
+        val book = books.first()
+        var opened: Pair<String, Highlight>? = null
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    ReaderScreen(
+                        book = book, fontScale = 1f, onBack = {}, onListen = {},
+                        otherBooks = multiBookMarks(),
+                        onOpenBookAt = { id, mark -> opened = id to mark },
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader-root").performTouchInput {
+            down(center)
+            moveBy(Offset(80f, 0f))
+            moveBy(Offset(80f, 0f))
+            up()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("drawer-row-${books[1].id}-0").performClick()
+        composeRule.waitForIdle()
+        assertEquals(books[1].id, opened?.first)
+        composeRule.onNodeWithTag("drawer").assertDoesNotExist()
+    }
+
+    @Test
+    fun readerArrivedFromAnotherBook() {
+        val book = books[1]
+        val mark = Highlight(0, 0, "green", "ده اللي فكرني بالشغل", start = 10, end = 60)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    ReaderScreen(
+                        book = book, fontScale = 1f, onBack = {}, onListen = {},
+                        highlights = listOf(mark),
+                        jumpTarget = mark,
+                    )
+                }
+            }
+        }
+        composeRule.mainClock.autoAdvance = false
+        composeRule.mainClock.advanceTimeBy(600)
+        composeRule.onRoot().captureRoboImage("build/screenshots/07r_after_jump.png")
+        composeRule.mainClock.autoAdvance = true
     }
 
     @Test

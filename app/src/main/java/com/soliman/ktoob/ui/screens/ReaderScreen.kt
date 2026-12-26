@@ -29,12 +29,21 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material.icons.rounded.Close
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.combinedClickable
@@ -44,6 +53,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.soliman.ktoob.data.Book
@@ -71,6 +82,12 @@ fun ReaderScreen(
     onListen: () -> Unit,
     onFontScale: (Float) -> Unit = {},
     highlights: List<Highlight> = emptyList(),
+    // Every book's marks, so the list can reach marks in other books too.
+    otherBooks: List<BookMarks> = emptyList(),
+    // Set when the person arrived here by tapping a mark in another book.
+    jumpTarget: Highlight? = null,
+    onJumpHandled: () -> Unit = {},
+    onOpenBookAt: (String, Highlight) -> Unit = { _, _ -> },
     onSaveHighlight: (Int, Int, Int, Int, String, String?) -> Unit = { _, _, _, _, _, _ -> },
     onRemoveHighlight: (Int, Int, Int, Int) -> Unit = { _, _, _, _ -> },
     previewSelection: IntRange? = null,
@@ -79,6 +96,23 @@ fun ReaderScreen(
     val listState = rememberLazyListState()
     // Which paragraph the person is marking right now: section to paragraph.
     var target by remember { mutableStateOf<MarkTarget?>(null) }
+    // The list of marks in this book, pulled in with a swipe from the left edge.
+    var drawerOpen by remember { mutableStateOf(false) }
+    var flash by remember { mutableStateOf<MarkTarget?>(null) }
+    val scope = rememberCoroutineScope()
+    // Where each paragraph sits in the list, so a tapped mark can be scrolled to.
+    val paragraphSlots = remember(book) {
+        var slot = 1
+        val map = mutableMapOf<Pair<Int, Int>, Int>()
+        book.sections.forEachIndexed { sectionIndex, section ->
+            slot++ // the section heading
+            section.paragraphs.forEachIndexed { paragraphIndex, _ ->
+                map[sectionIndex to paragraphIndex] = slot
+                slot++
+            }
+        }
+        map
+    }
     var draftColor by remember { mutableStateOf("yellow") }
     var draftNote by remember { mutableStateOf("") }
     val progress by remember {
@@ -96,8 +130,54 @@ fun ReaderScreen(
         }
     }
 
+    // Arriving from a mark in another book: land on it and make it obvious.
+    LaunchedEffect(jumpTarget, book.id) {
+        val mark = jumpTarget ?: return@LaunchedEffect
+        val slot = paragraphSlots[mark.section to mark.paragraph] ?: return@LaunchedEffect
+        listState.scrollToItem(slot, scrollOffset = -140)
+        flash = MarkTarget(mark.section, mark.paragraph, mark.start, mark.end, mark)
+        onJumpHandled()
+        delay(2400)
+        flash = null
+    }
+
     KtoobBackdrop {
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .testTag("reader-root")
+                // A swipe to the right anywhere on the page pulls in this book's marks.
+                // A vertical drag never starts this detector, so the scroll and the
+                // long-press on a paragraph keep working.
+                // Read on the Initial pass so a swipe is seen before the paragraph's
+                // long press or the list's scroll can swallow the movement.
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val down = awaitPointerEvent(PointerEventPass.Initial)
+                                .changes.firstOrNull { it.pressed } ?: continue
+                            val start = down.position
+                            var sideways = false
+                            var travelled = 0f
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) break
+                                val dx = change.position.x - start.x
+                                val dy = change.position.y - start.y
+                                if (!sideways && abs(dx) > 24.dp.toPx() && abs(dx) > abs(dy) * 1.5f) {
+                                    sideways = true
+                                }
+                                if (sideways) {
+                                    travelled = dx
+                                    change.consume()
+                                }
+                            }
+                            if (sideways && travelled > 56.dp.toPx()) drawerOpen = true
+                        }
+                    }
+                },
+        ) {
             val markTarget = target
             if (markTarget != null) {
                 Box(
@@ -130,6 +210,35 @@ fun ReaderScreen(
                         onDismiss = { target = null },
                     )
                 }
+            }
+            if (drawerOpen) {
+                val groups = buildList {
+                    add(BookMarks(book, highlights.sortedWith(byReadingOrder)))
+                    otherBooks
+                        .filter { it.book.id != book.id && it.marks.isNotEmpty() }
+                        .forEach { add(BookMarks(it.book, it.marks.sortedWith(byReadingOrder))) }
+                }
+                HighlightsDrawer(
+                    groups = groups,
+                    currentBookId = book.id,
+                    onPick = { group, mark ->
+                        drawerOpen = false
+                        if (group.book.id == book.id) {
+                            val slot = paragraphSlots[mark.section to mark.paragraph]
+                            if (slot != null) {
+                                scope.launch {
+                                    listState.animateScrollToItem(slot, scrollOffset = -140)
+                                    flash = MarkTarget(mark.section, mark.paragraph, mark.start, mark.end, mark)
+                                    delay(2400)
+                                    flash = null
+                                }
+                            }
+                        } else {
+                            onOpenBookAt(group.book.id, mark)
+                        }
+                    },
+                    onClose = { drawerOpen = false },
+                )
             }
             LazyColumn(
                 state = listState,
@@ -240,17 +349,21 @@ fun ReaderScreen(
                     }
                 }
                 book.sections.forEachIndexed { sectionIndex, section ->
-                    item {
-                        Column(Modifier.padding(horizontal = 24.dp)) {
-                            Text(
-                                section.heading,
-                                fontFamily = Cairo,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 16.sp,
-                                color = c.text,
-                                modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
-                            )
-                            section.paragraphs.forEachIndexed { paragraphIndex, paragraph ->
+                    item(key = "head-$sectionIndex") {
+                        Text(
+                            section.heading,
+                            fontFamily = Cairo,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 16.sp,
+                            color = c.text,
+                            modifier = Modifier
+                                .padding(horizontal = 24.dp)
+                                .padding(top = 10.dp, bottom = 10.dp),
+                        )
+                    }
+                    section.paragraphs.forEachIndexed { paragraphIndex, paragraph ->
+                        item(key = "para-$sectionIndex-$paragraphIndex") {
+                            Column(Modifier.padding(horizontal = 24.dp)) {
                                 val marks = highlights.filter {
                                     it.section == sectionIndex && it.paragraph == paragraphIndex
                                 }
@@ -302,6 +415,9 @@ fun ReaderScreen(
                                         }
                                         ?.let { it.start until it.end }
                                         ?: if (sectionIndex == 0 && paragraphIndex == 0) previewSelection else null,
+                                    flash = flash
+                                        ?.takeIf { it.section == sectionIndex && it.paragraph == paragraphIndex }
+                                        ?.let { if (it.start >= 0) it.start until it.end else 0 until paragraph.length },
                                 )
                                 marks.filter { it.note != null }.forEach { mark ->
                                     Text(
@@ -338,6 +454,186 @@ fun ReaderScreen(
                                 .background(if (c.isDark) Color(0x10FFFFFF) else c.yellow.copy(alpha = 0.10f))
                                 .padding(12.dp),
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A book and the marks saved in it, for the list. */
+data class BookMarks(val book: Book, val marks: List<Highlight>)
+
+/** Reading order: section, then paragraph, then the start of the range. */
+private val byReadingOrder = compareBy<Highlight>({ it.section }, { it.paragraph }, { it.start })
+
+/**
+ * Every mark, grouped by book with the book being read first, in reading order.
+ * A row shows the mark's colour, the words it covers and its note underneath.
+ */
+@Composable
+private fun HighlightsDrawer(
+    groups: List<BookMarks>,
+    currentBookId: String,
+    onPick: (BookMarks, Highlight) -> Unit,
+    onClose: () -> Unit,
+) {
+    val c = KtoobPalette.colors
+    val total = groups.sumOf { it.marks.size }
+    Box(Modifier.fillMaxSize().zIndex(3f)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(if (c.isDark) Color(0x99000000) else Color(0x66000000))
+                .pointerInput(Unit) { detectTapGestures { onClose() } },
+        )
+        Column(
+            Modifier
+                .align(Alignment.CenterEnd) // physical left edge under RTL
+                .fillMaxHeight()
+                .fillMaxWidth(0.82f)
+                .background(if (c.isDark) Color(0xFF141417) else Color(0xFFFFFDF7))
+                .pointerInput(Unit) {
+                    var pulled = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { pulled = 0f },
+                        onHorizontalDrag = { _, dragAmount -> pulled += dragAmount },
+                        onDragEnd = { if (pulled < -44.dp.toPx()) onClose() },
+                    )
+                }
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 18.dp)
+                .testTag("drawer"),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "التظليلات",
+                    fontFamily = Cairo,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 16.sp,
+                    color = c.text,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "$total",
+                    fontFamily = Cairo,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    color = c.muted,
+                )
+                Spacer(Modifier.weight(1f))
+                Box(
+                    Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(if (c.isDark) Color(0x1FFFFFFF) else Color(0x11000000))
+                        .tapSurface(onClose),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = "إغلاق",
+                        tint = c.text,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            if (total == 0) {
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 40.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        "لا توجد تظليلات في مكتبتك بعد",
+                        fontFamily = Cairo,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.5.sp,
+                        color = c.text,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "اضغط مطولًا على أي فقرة عشان تظللها.",
+                        fontFamily = Cairo,
+                        fontSize = 12.sp,
+                        color = c.muted,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    groups.forEach { group ->
+                        item(key = "book-${group.book.id}") {
+                            Text(
+                                group.book.title,
+                                fontFamily = Amiri,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = c.muted,
+                                modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                            )
+                        }
+                        items(group.marks.size) { index ->
+                            val mark = group.marks[index]
+                            val paragraph = group.book.sections.getOrNull(mark.section)
+                                ?.paragraphs?.getOrNull(mark.paragraph).orEmpty()
+                            val raw = if (mark.isWholeParagraph) {
+                                paragraph
+                            } else {
+                                paragraph.substring(
+                                    mark.start.coerceIn(0, paragraph.length),
+                                    mark.end.coerceIn(0, paragraph.length),
+                                )
+                            }.trim()
+                            val note = mark.note?.trim().orEmpty()
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (c.isDark) Color(0x14FFFFFF) else Color(0x0F000000))
+                                    .tapSurface { onPick(group, mark) }
+                                    .padding(12.dp)
+                                    .testTag("drawer-row-${group.book.id}-$index"),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Box(
+                                    Modifier
+                                        .width(4.dp)
+                                        .height(38.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(markerColor(mark.color)),
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        if (raw.length > 60) raw.take(60) + "…" else raw,
+                                        fontFamily = Cairo,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        lineHeight = 19.sp,
+                                        color = c.text,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (note.isNotEmpty()) {
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            if (note.length > 50) note.take(50) + "…" else note,
+                                            fontFamily = Cairo,
+                                            fontSize = 11.5.sp,
+                                            color = c.muted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

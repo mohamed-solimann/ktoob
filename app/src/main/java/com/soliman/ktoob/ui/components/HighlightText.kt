@@ -53,6 +53,7 @@ fun HighlightableText(
     onHold: (Int) -> Unit,
     modifier: Modifier = Modifier,
     previewSelection: IntRange? = null,
+    flash: IntRange? = null,
 ) {
     val measurer = rememberTextMeasurer(cacheSize = 32)
     var dragging by remember { mutableStateOf<IntRange?>(null) }
@@ -73,6 +74,9 @@ fun HighlightableText(
                 .height(heightDp)
                 .drawBehind {
                     ranges.forEach { (range, color) -> drawRange(layout, range, color) }
+                    // A short flash after jumping to a mark from the list, so it is
+                    // obvious which passage the person landed on.
+                    flash?.let { drawRange(layout, it, handleColor.copy(alpha = 0.55f)) }
                     if (shown != null) {
                         drawRange(layout, shown, selectionColor)
                         drawHandles(layout, shown, handleColor)

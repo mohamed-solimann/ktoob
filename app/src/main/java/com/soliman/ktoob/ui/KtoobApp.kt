@@ -64,6 +64,7 @@ import com.soliman.ktoob.data.AccountStore
 import com.soliman.ktoob.data.Highlight
 import com.soliman.ktoob.data.Unauthorized
 import com.soliman.ktoob.ui.screens.AccountScreen
+import com.soliman.ktoob.ui.screens.BookMarks
 import com.soliman.ktoob.ui.screens.ActivitiesScreen
 import com.soliman.ktoob.ui.screens.BookScreen
 import com.soliman.ktoob.ui.screens.ExploreScreen
@@ -208,6 +209,8 @@ fun KtoobApp() {
     val context = LocalContext.current
     val repository = remember { RemoteBookRepository(context) }
     var books by remember { mutableStateOf(SampleLibrary.books) }
+    // A mark picked from another book: open that book and land on it.
+    var pendingJump by remember { mutableStateOf<Pair<String, Highlight>?>(null) }
     var refreshing by remember { mutableStateOf(false) }
     var refreshMessage by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
@@ -484,6 +487,16 @@ fun KtoobApp() {
                             store.readerScale = next
                         },
                         highlights = marks,
+                        otherBooks = remember(marksTick, books) {
+                            books.map { BookMarks(it, store.highlights(it.id)) }
+                                .filter { it.marks.isNotEmpty() }
+                        },
+                        jumpTarget = pendingJump?.takeIf { it.first == book.id }?.second,
+                        onJumpHandled = { pendingJump = null },
+                        onOpenBookAt = { bookId, mark ->
+                            pendingJump = bookId to mark
+                            open(Route.Reader(bookId))
+                        },
                         onSaveHighlight = { section, paragraph, start, end, color, note ->
                             store.saveHighlight(
                                 book.id,
