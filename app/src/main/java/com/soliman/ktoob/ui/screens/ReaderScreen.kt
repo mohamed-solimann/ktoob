@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.soliman.ktoob.data.Book
 import com.soliman.ktoob.data.Highlight
+import com.soliman.ktoob.ui.components.HighlightableText
 import com.soliman.ktoob.ui.components.HairlineProgress
 import com.soliman.ktoob.ui.components.KtoobBackdrop
 import com.soliman.ktoob.ui.components.tapSurface
@@ -65,13 +66,14 @@ fun ReaderScreen(
     onListen: () -> Unit,
     onFontScale: (Float) -> Unit = {},
     highlights: List<Highlight> = emptyList(),
-    onSaveHighlight: (Int, Int, String, String?) -> Unit = { _, _, _, _ -> },
-    onRemoveHighlight: (Int, Int) -> Unit = { _, _ -> },
+    onSaveHighlight: (Int, Int, Int, Int, String, String?) -> Unit = { _, _, _, _, _, _ -> },
+    onRemoveHighlight: (Int, Int, Int, Int) -> Unit = { _, _, _, _ -> },
+    previewSelection: IntRange? = null,
 ) {
     val c = KtoobPalette.colors
     val listState = rememberLazyListState()
     // Which paragraph the person is marking right now: section to paragraph.
-    var target by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var target by remember { mutableStateOf<MarkTarget?>(null) }
     var draftColor by remember { mutableStateOf("yellow") }
     var draftNote by remember { mutableStateOf("") }
     val progress by remember {
@@ -211,50 +213,55 @@ fun ReaderScreen(
                                 modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
                             )
                             section.paragraphs.forEachIndexed { paragraphIndex, paragraph ->
-                                val marked = highlights.firstOrNull {
+                                val marks = highlights.filter {
                                     it.section == sectionIndex && it.paragraph == paragraphIndex
                                 }
-                                Column(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(
-                                            if (marked == null) Color.Transparent
-                                            else markerColor(marked.color).copy(alpha = if (c.isDark) 0.28f else 0.42f)
-                                        )
-                                        .combinedClickable(
-                                            onClick = {},
-                                            onLongClick = {
-                                                draftColor = marked?.color ?: "yellow"
-                                                draftNote = marked?.note ?: ""
-                                                target = sectionIndex to paragraphIndex
-                                            },
-                                        )
-                                        .padding(horizontal = if (marked == null) 0.dp else 8.dp),
-                                ) {
-                                    Text(
-                                        paragraph,
+                                HighlightableText(
+                                    text = paragraph,
+                                    style = androidx.compose.ui.text.TextStyle(
                                         fontFamily = Amiri,
                                         fontWeight = FontWeight.Normal,
                                         fontSize = (18 * fontScale).sp,
                                         lineHeight = (33 * fontScale).sp,
                                         color = c.text.copy(alpha = 0.93f),
-                                        modifier = Modifier.padding(
-                                            top = if (marked == null) 0.dp else 8.dp,
-                                            bottom = if (marked == null) 14.dp else 8.dp,
-                                        ),
+                                    ),
+                                    ranges = marks.map { mark ->
+                                        val range = if (mark.isWholeParagraph) {
+                                            0..(paragraph.length - 1).coerceAtLeast(0)
+                                        } else {
+                                            mark.start..(mark.end - 1).coerceAtLeast(mark.start)
+                                        }
+                                        range to markerColor(mark.color)
+                                    },
+                                    selectionColor = markerColor(draftColor).copy(alpha = 0.45f),
+                                    handleColor = c.yellow,
+                                    onRangeSelected = { start, end ->
+                                        draftColor = "yellow"
+                                        draftNote = ""
+                                        target = MarkTarget(sectionIndex, paragraphIndex, start, end, null)
+                                    },
+                                    onParagraphSelected = {
+                                        val existing = marks.firstOrNull { it.isWholeParagraph }
+                                        draftColor = existing?.color ?: "yellow"
+                                        draftNote = existing?.note ?: ""
+                                        target = MarkTarget(sectionIndex, paragraphIndex, -1, -1, existing)
+                                    },
+                                    modifier = Modifier.padding(
+                                        top = if (marks.isEmpty()) 0.dp else 8.dp,
+                                        bottom = if (marks.isEmpty()) 14.dp else 8.dp,
+                                    ),
+                                    previewSelection = if (sectionIndex == 0 && paragraphIndex == 0) previewSelection else null,
+                                )
+                                marks.filter { it.note != null }.forEach { mark ->
+                                    Text(
+                                        mark.note ?: "",
+                                        fontFamily = Cairo,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.5.sp,
+                                        lineHeight = 18.sp,
+                                        color = c.muted,
+                                        modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
                                     )
-                                    if (marked?.note != null) {
-                                        Text(
-                                            marked.note,
-                                            fontFamily = Cairo,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 11.5.sp,
-                                            lineHeight = 18.sp,
-                                            color = c.muted,
-                                            modifier = Modifier.padding(bottom = 8.dp),
-                                        )
-                                    }
                                 }
                             }
                         }
@@ -389,3 +396,12 @@ private fun HighlightSheet(
         }
     }
 }
+
+/** The passage being marked: section and paragraph, plus the character range. */
+private data class MarkTarget(
+    val section: Int,
+    val paragraph: Int,
+    val start: Int,
+    val end: Int,
+    val existing: Highlight?,
+)

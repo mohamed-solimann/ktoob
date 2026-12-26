@@ -484,12 +484,15 @@ fun KtoobApp() {
                             store.readerScale = next
                         },
                         highlights = marks,
-                        onSaveHighlight = { section, paragraph, color, note ->
-                            store.saveHighlight(book.id, Highlight(section, paragraph, color, note))
+                        onSaveHighlight = { section, paragraph, start, end, color, note ->
+                            store.saveHighlight(
+                                book.id,
+                                Highlight(section, paragraph, color, note, start = start, end = end),
+                            )
                             marksTick++
                         },
-                        onRemoveHighlight = { section, paragraph ->
-                            store.removeHighlight(book.id, section, paragraph)
+                        onRemoveHighlight = { section, paragraph, start, end ->
+                            store.removeHighlight(book.id, section, paragraph, start, end)
                             marksTick++
                         },
                     )

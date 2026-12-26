@@ -298,6 +298,49 @@ class ScreenshotTest {
     }
 
     @Test
+    fun readerMarkedWord() = shot("07e_reader_word") {
+        val para = books.first().sections[0].paragraphs[0]
+        val at = para.indexOf("تحفيز").coerceAtLeast(0)
+        ReaderScreen(
+            book = books.first(),
+            fontScale = 1f,
+            onBack = {},
+            onListen = {},
+            highlights = listOf(
+                Highlight(section = 0, paragraph = 0, color = "yellow", start = at, end = at + 5),
+                Highlight(section = 0, paragraph = 1, color = "green"),
+            ),
+        )
+    }
+
+    @Test
+    fun readerMarkedSentence() = shot("07f_reader_sentence") {
+        val para = books.first().sections[0].paragraphs[0]
+        val from = para.indexOf("الحكاية").coerceAtLeast(0)
+        val to = para.indexOf("بتجميل").let { if (it > from) it else from + 40 }
+        ReaderScreen(
+            book = books.first(),
+            fontScale = 1f,
+            onBack = {},
+            onListen = {},
+            highlights = listOf(
+                Highlight(section = 0, paragraph = 0, color = "blue", note = "الجملة اللي وقفت عندها", start = from, end = to),
+            ),
+        )
+    }
+
+    @Test
+    fun readerSelecting() = shot("07g_reader_selecting") {
+        ReaderScreen(
+            book = books.first(),
+            fontScale = 1f,
+            onBack = {},
+            onListen = {},
+            previewSelection = 10..70,
+        )
+    }
+
+    @Test
     fun player() = shot("04_player") {
         PlayerScreen(
             book = books.first(), isPlaying = true, positionMs = 72_000, durationMs = 154_000, speed = 1.25f,

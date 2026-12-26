@@ -78,21 +78,33 @@ class AccountStore(context: Context) {
                     color = o.optString("color", "yellow"),
                     note = o.optString("note").ifBlank { null },
                     at = o.optLong("at", 0L),
+                    start = o.optInt("start", -1),
+                    end = o.optInt("end", -1),
                 )
             }.filter { it.section >= 0 && it.paragraph >= 0 }.sortedByDescending { it.at }
         }.getOrDefault(emptyList())
     }
 
     fun saveHighlight(bookId: String, highlight: Highlight) {
+        // Overlapping ranges in the same paragraph are merged away, so a passage
+        // cannot end up marked twice.
         val next = highlights(bookId).filterNot {
-            it.section == highlight.section && it.paragraph == highlight.paragraph
+            it.section == highlight.section && it.paragraph == highlight.paragraph &&
+                overlaps(it, highlight)
         } + highlight.copy(at = System.currentTimeMillis())
         writeHighlights(bookId, next)
     }
 
-    fun removeHighlight(bookId: String, section: Int, paragraph: Int) {
+    private fun overlaps(a: Highlight, b: Highlight): Boolean {
+        if (a.isWholeParagraph || b.isWholeParagraph) return true
+        return a.start < b.end && b.start < a.end
+    }
+
+    /** Removes the marks in this paragraph that overlap the given range. */
+    fun removeHighlight(bookId: String, section: Int, paragraph: Int, start: Int = -1, end: Int = -1) {
+        val probe = Highlight(section, paragraph, "yellow", null, 0L, start, end)
         writeHighlights(bookId, highlights(bookId).filterNot {
-            it.section == section && it.paragraph == paragraph
+            it.section == section && it.paragraph == paragraph && overlaps(it, probe)
         })
     }
 
@@ -106,6 +118,8 @@ class AccountStore(context: Context) {
                     .put("color", h.color)
                     .put("note", h.note ?: "")
                     .put("at", h.at)
+                    .put("start", h.start)
+                    .put("end", h.end)
             )
         }
         prefs.edit().putString("highlights_" + bookId, arr.toString()).apply()

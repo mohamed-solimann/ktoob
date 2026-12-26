@@ -61,6 +61,11 @@ data class Highlight(
     val color: String,
     val note: String? = null,
     val at: Long = 0L,
-)
+    /** Character range inside the paragraph. -1 means the whole paragraph. */
+    val start: Int = -1,
+    val end: Int = -1,
+) {
+    val isWholeParagraph: Boolean get() = start < 0 || end <= start
+}
 
 data class Category(val name: String, val count: Int)
