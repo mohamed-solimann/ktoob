@@ -19,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.soliman.ktoob.data.SampleLibrary
+import com.soliman.ktoob.data.parseLibraryJson
 import com.soliman.ktoob.ui.screens.BookScreen
 import com.soliman.ktoob.ui.screens.ExploreScreen
 import com.soliman.ktoob.ui.screens.HomeScreen
@@ -193,5 +194,25 @@ class ScreenshotTest {
     @Test
     fun settings() = shot("06_settings", Route.Settings) {
         SettingsScreen(themeMode = "تلقائي", onThemeMode = {}, fontScale = 1f, onFontScale = {})
+    }
+
+    @Test
+    fun homeLive() {
+        val raw = java.net.URL("https://ktoob.mohamed-solimann01.workers.dev/api/library")
+            .openConnection().getInputStream().bufferedReader().use { it.readText() }
+        val live = parseLibraryJson(raw)
+        org.junit.Assert.assertTrue("live library parsed: ${live.size}", live.size >= 16)
+        shot("09_home_live", Route.Home) {
+            HomeScreen(
+                books = live,
+                continueBook = live.first(),
+                continueProgress = 0.35f,
+                selectedCategory = "الكل",
+                onCategory = {},
+                onOpenBook = {},
+                onPlay = {},
+                onSearch = {},
+            )
+        }
     }
 }
