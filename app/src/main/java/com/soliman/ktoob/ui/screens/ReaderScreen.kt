@@ -443,7 +443,7 @@ fun ReaderScreen(
                         Box(Modifier.fillMaxWidth().height(1.dp).background(c.hairline))
                         Spacer(Modifier.height(14.dp))
                         Text(
-                            "الملخص ده مكتوب بكلامنا من أفكار الكتاب، مش ترجمة لنصه. الكتاب الأصلي متاح من ناشره.",
+                            "هذا الملخص مكتوب بكلماتنا من أفكار الكتاب، وليس ترجمة لنصه. الكتاب الأصلي متاح من ناشره.",
                             fontFamily = Cairo,
                             fontSize = 11.sp,
                             lineHeight = 18.sp,
@@ -555,7 +555,7 @@ private fun HighlightsDrawer(
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "اضغط مطولًا على أي فقرة عشان تظللها.",
+                        "اضغط مطولًا على أي فقرة لتظليلها.",
                         fontFamily = Cairo,
                         fontSize = 12.sp,
                         color = c.muted,
