@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,7 +66,13 @@ import com.soliman.ktoob.ui.screens.SettingsScreen
 import com.soliman.ktoob.ui.theme.Cairo
 import com.soliman.ktoob.ui.theme.KtoobPalette
 import com.soliman.ktoob.ui.theme.KtoobTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 
 sealed interface Route {
     data object Home : Route
@@ -121,15 +128,46 @@ fun rememberPlayerHub(): PlayerHub {
     return hub
 }
 
+
+private fun audioDir(context: Context): File = File(context.filesDir, "audio").apply { mkdirs() }
+
+fun localAudioFiles(context: Context, book: Book): List<File> =
+    book.audioUrls.indices.map { File(audioDir(context), "${book.id}-$it.audio") }
+
+fun isBookDownloaded(context: Context, book: Book): Boolean {
+    val files = localAudioFiles(context, book)
+    return files.isNotEmpty() && files.all { it.exists() && it.length() > 0 }
+}
+
+suspend fun downloadBook(context: Context, book: Book): Boolean = withContext(Dispatchers.IO) {
+    runCatching {
+        val files = localAudioFiles(context, book)
+        book.audioUrls.forEachIndexed { index, url ->
+            val target = files[index]
+            if (!(target.exists() && target.length() > 0)) {
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 15_000
+                    readTimeout = 120_000
+                }
+                conn.inputStream.use { input -> target.outputStream().use { output -> input.copyTo(output) } }
+                conn.disconnect()
+            }
+        }
+        true
+    }.getOrDefault(false)
+}
+
 fun playBook(context: Context, hub: PlayerHub, book: Book) {
     hub.currentBookId = book.id
     val controller = hub.controller ?: return
     val items = ArrayList<MediaItem>()
+    val localFiles = localAudioFiles(context, book)
     book.audioUrls.forEachIndexed { index, url ->
         val title = book.audioTitles.getOrNull(index) ?: book.title
+        val source = localFiles.getOrNull(index)?.takeIf { it.exists() && it.length() > 0 }?.toURI()?.toString() ?: url
         items.add(
             MediaItem.Builder()
-                .setUri(url)
+                .setUri(source)
                 .setMediaMetadata(
                     MediaMetadata.Builder()
                         .setTitle(title)
@@ -179,6 +217,7 @@ fun KtoobApp() {
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("الكل") }
     val hub = rememberPlayerHub()
+    val scope = rememberCoroutineScope()
 
     val dark = when (themeMode) {
         "فاتح" -> false
@@ -235,6 +274,8 @@ fun KtoobApp() {
 
                 is Route.Book -> {
                     val book = books.firstOrNull { it.id == r.id } ?: books.first()
+                    var downloadTick by remember { mutableStateOf(0) }
+                    val downloaded = remember(book.id, downloadTick) { isBookDownloaded(context, book) }
                     BookScreen(
                         book = book,
                         saved = savedIds.contains(book.id),
@@ -248,6 +289,15 @@ fun KtoobApp() {
                             open(Route.Player(book.id))
                         },
                         onProgress = { progress[book.id] = it },
+                        allBooks = books,
+                        onOpenBook = { open(Route.Book(it)) },
+                        onDownload = {
+                            scope.launch {
+                                downloadBook(context, book)
+                                downloadTick++
+                            }
+                        },
+                        downloaded = downloaded,
                     )
                 }
 
@@ -287,7 +337,9 @@ fun KtoobApp() {
                 }
             }
 
-            if (current !is Route.Player) {
+            val showBar = current is Route.Home || current is Route.Explore ||
+                current is Route.Library || current is Route.Settings
+            if (showBar) {
                 KtoobBottomBar(
                     current = current,
                     onSelect = { switchTab(it) },

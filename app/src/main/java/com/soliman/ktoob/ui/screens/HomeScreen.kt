@@ -383,31 +383,17 @@ private fun CategorySectionHeader(title: String, onClick: () -> Unit) {
 private fun PortraitBookCard(book: Book, onClick: () -> Unit, onPlay: () -> Unit) {
     val c = KtoobPalette.colors
     Column(Modifier.width(124.dp).clip(RoundedCornerShape(18.dp)).tapSurface(onClick)) {
-        Box {
-            BookCover(
-                title = book.title,
-                author = book.author,
-                colorStart = book.colorStart,
-                colorEnd = book.colorEnd,
-                coverUrl = book.coverUrl,
-                modifier = Modifier.fillMaxWidth().height(186.dp).testTag("cover-${book.id}"),
-                corner = 18.dp,
-                showMark = false,
-                showTitle = false,
-            )
-            Box(
-                Modifier
-                    .align(Alignment.TopStart)
-                    .padding(8.dp)
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.88f))
-                    .clickable(onClick = onPlay),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = c.onYellow, modifier = Modifier.size(18.dp))
-            }
-        }
+        BookCover(
+            title = book.title,
+            author = book.author,
+            colorStart = book.colorStart,
+            colorEnd = book.colorEnd,
+            coverUrl = book.coverUrl,
+            modifier = Modifier.fillMaxWidth().height(186.dp).testTag("cover-${book.id}"),
+            corner = 18.dp,
+            showMark = false,
+            showTitle = false,
+        )
         Spacer(Modifier.height(8.dp))
         Text(
             book.title,

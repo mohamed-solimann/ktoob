@@ -16,6 +16,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.up
@@ -183,7 +185,37 @@ class ScreenshotTest {
 
     @Test
     fun book() = shot("03_book") {
-        BookScreen(book = books.first(), saved = true, fontScale = 1f, onBack = {}, onToggleSave = {}, onPlay = {}, onProgress = {})
+        BookScreen(
+            book = books.first(), saved = false, fontScale = 1f, onBack = {}, onToggleSave = {},
+            onPlay = {}, onProgress = {}, allBooks = books, onOpenBook = {}, downloaded = false,
+        )
+    }
+
+    @Test
+    fun bookExpanded() {
+        dark = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = dark) {
+                    BookScreen(
+                        book = books.first(), saved = true, fontScale = 1f, onBack = {}, onToggleSave = {},
+                        onPlay = {}, onProgress = {}, allBooks = books, onOpenBook = {}, downloaded = false,
+                    )
+                }
+            }
+        }
+        composeRule.onAllNodes(hasScrollToIndexAction())[0].performScrollToIndex(7)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("اقرأ المزيد").performClick()
+        composeRule.waitForIdle()
+        org.junit.Assert.assertTrue(
+            "expanded state",
+            composeRule.onAllNodesWithText("أقل").fetchSemanticsNodes().isNotEmpty(),
+        )
+        composeRule.onRoot().captureRoboImage("build/screenshots/03b_book_expanded_light.png")
+        dark = true
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/03b_book_expanded_dark.png")
     }
 
     @Test
@@ -280,5 +312,39 @@ class ScreenshotTest {
         composeRule.onNodeWithTag("card").performTouchInput { up() }
         composeRule.waitForIdle()
         org.junit.Assert.assertEquals(1, clicks)
+    }
+
+    @Test
+    fun homePressed() {
+        dark = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    Box(Modifier.fillMaxSize()) {
+                        HomeScreen(
+                            books = books,
+                            continueBook = books.first(),
+                            continueProgress = 0.35f,
+                            selectedCategory = "الكل",
+                            onCategory = {},
+                            onOpenBook = {},
+                            onPlay = {},
+                            onSearch = {},
+                        )
+                        KtoobBottomBar(current = Route.Home, onSelect = {}, modifier = Modifier.align(Alignment.BottomCenter))
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("ملخص الأسبوع").performTouchInput { down(center) }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/12_home_pressed_featured_light.png")
+        composeRule.onNodeWithText("ملخص الأسبوع").performTouchInput { up() }
+        composeRule.waitForIdle()
+        composeRule.onRoot().performTouchInput { down(androidx.compose.ui.geometry.Offset(359f, 1000f)) }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/12_home_pressed_continue_light.png")
+        composeRule.onRoot().performTouchInput { up() }
     }
 }
