@@ -23,12 +23,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.soliman.ktoob.data.Book
+import com.soliman.ktoob.data.Highlight
 import com.soliman.ktoob.ui.components.HairlineProgress
 import com.soliman.ktoob.ui.components.KtoobBackdrop
 import com.soliman.ktoob.ui.components.tapSurface
@@ -48,15 +56,24 @@ import com.soliman.ktoob.ui.theme.KtoobPalette
  * The full written summary, laid out for reading: one continuous column, wide
  * line height, no controls over the text.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ReaderScreen(
     book: Book,
     fontScale: Float,
     onBack: () -> Unit,
     onListen: () -> Unit,
+    onFontScale: (Float) -> Unit = {},
+    highlights: List<Highlight> = emptyList(),
+    onSaveHighlight: (Int, Int, String, String?) -> Unit = { _, _, _, _ -> },
+    onRemoveHighlight: (Int, Int) -> Unit = { _, _ -> },
 ) {
     val c = KtoobPalette.colors
     val listState = rememberLazyListState()
+    // Which paragraph the person is marking right now: section to paragraph.
+    var target by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var draftColor by remember { mutableStateOf("yellow") }
+    var draftNote by remember { mutableStateOf("") }
     val progress by remember {
         derivedStateOf {
             val info = listState.layoutInfo
@@ -106,6 +123,40 @@ fun ReaderScreen(
                                 color = c.muted,
                                 modifier = Modifier.weight(1f),
                             )
+                            Box(
+                                Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(if (c.isDark) Color(0x1FFFFFFF) else Color(0xCCFFFFFF))
+                                    .border(1.dp, c.glassBorder, CircleShape)
+                                    .tapSurface { onFontScale((fontScale - 0.1f).coerceAtLeast(0.85f)) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Remove,
+                                    contentDescription = "تصغير الخط",
+                                    tint = c.text,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                            Spacer(Modifier.width(6.dp))
+                            Box(
+                                Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(if (c.isDark) Color(0x1FFFFFFF) else Color(0xCCFFFFFF))
+                                    .border(1.dp, c.glassBorder, CircleShape)
+                                    .tapSurface { onFontScale((fontScale + 0.1f).coerceAtMost(1.35f)) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Add,
+                                    contentDescription = "تكبير الخط",
+                                    tint = c.text,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                            Spacer(Modifier.width(6.dp))
                             if (book.hasAudio) {
                                 Box(
                                     Modifier
@@ -148,7 +199,7 @@ fun ReaderScreen(
                         Spacer(Modifier.height(18.dp))
                     }
                 }
-                book.sections.forEach { section ->
+                book.sections.forEachIndexed { sectionIndex, section ->
                     item {
                         Column(Modifier.padding(horizontal = 24.dp)) {
                             Text(
@@ -159,16 +210,52 @@ fun ReaderScreen(
                                 color = c.text,
                                 modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
                             )
-                            section.paragraphs.forEach { paragraph ->
-                                Text(
-                                    paragraph,
-                                    fontFamily = Amiri,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = (18 * fontScale).sp,
-                                    lineHeight = (33 * fontScale).sp,
-                                    color = c.text.copy(alpha = 0.93f),
-                                    modifier = Modifier.padding(bottom = 14.dp),
-                                )
+                            section.paragraphs.forEachIndexed { paragraphIndex, paragraph ->
+                                val marked = highlights.firstOrNull {
+                                    it.section == sectionIndex && it.paragraph == paragraphIndex
+                                }
+                                Column(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(
+                                            if (marked == null) Color.Transparent
+                                            else markerColor(marked.color).copy(alpha = if (c.isDark) 0.28f else 0.42f)
+                                        )
+                                        .combinedClickable(
+                                            onClick = {},
+                                            onLongClick = {
+                                                draftColor = marked?.color ?: "yellow"
+                                                draftNote = marked?.note ?: ""
+                                                target = sectionIndex to paragraphIndex
+                                            },
+                                        )
+                                        .padding(horizontal = if (marked == null) 0.dp else 8.dp),
+                                ) {
+                                    Text(
+                                        paragraph,
+                                        fontFamily = Amiri,
+                                        fontWeight = FontWeight.Normal,
+                                        fontSize = (18 * fontScale).sp,
+                                        lineHeight = (33 * fontScale).sp,
+                                        color = c.text.copy(alpha = 0.93f),
+                                        modifier = Modifier.padding(
+                                            top = if (marked == null) 0.dp else 8.dp,
+                                            bottom = if (marked == null) 14.dp else 8.dp,
+                                        ),
+                                    )
+                                    if (marked?.note != null) {
+                                        Text(
+                                            marked.note,
+                                            fontFamily = Cairo,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.5.sp,
+                                            lineHeight = 18.sp,
+                                            color = c.muted,
+                                            modifier = Modifier.padding(bottom = 8.dp),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -194,6 +281,109 @@ fun ReaderScreen(
                                 .padding(12.dp),
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+/** The colours a passage can be marked with, in the palette's own family. */
+fun markerColor(key: String): Color = when (key) {
+    "green" -> Color(0xFF9BD48C)
+    "blue" -> Color(0xFF9BB3D4)
+    "pink" -> Color(0xFFE59BB0)
+    else -> Color(0xFFFFC531)
+}
+
+private val markerKeys = listOf("yellow", "green", "blue", "pink")
+
+/**
+ * What opens when a passage is held: pick a colour, leave an optional note, save
+ * or remove. The note is optional by design, so saving with it empty is normal.
+ */
+@Composable
+private fun HighlightSheet(
+    color: String,
+    note: String,
+    exists: Boolean,
+    onColor: (String) -> Unit,
+    onNote: (String) -> Unit,
+    onSave: () -> Unit,
+    onRemove: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val c = KtoobPalette.colors
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(if (c.isDark) Color(0xFF1C1C20) else Color(0xFFFFFDF7))
+                .border(1.dp, c.glassBorder, RoundedCornerShape(26.dp))
+                .padding(18.dp),
+        ) {
+            Text(
+                "تظليل النص",
+                fontFamily = Cairo,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 16.sp,
+                color = c.text,
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                markerKeys.forEach { key ->
+                    val selected = key == color
+                    Box(
+                        Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(markerColor(key).copy(alpha = if (selected) 1f else 0.55f))
+                            .then(
+                                if (selected) Modifier.border(2.dp, c.text, CircleShape) else Modifier
+                            )
+                            .tapSurface { onColor(key) },
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            OutlinedTextField(
+                value = note,
+                onValueChange = onNote,
+                placeholder = { Text("ملاحظة قصيرة (اختياري)", fontFamily = Cairo, fontSize = 12.sp) },
+                textStyle = androidx.compose.ui.text.TextStyle(fontFamily = Cairo, fontSize = 13.sp, color = c.text),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                maxLines = 3,
+            )
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(c.yellow)
+                        .tapSurface(onSave)
+                        .padding(vertical = 12.dp),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text("حفظ", fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = c.onYellow)
+                }
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (c.isDark) Color(0x1FFFFFFF) else Color(0x11000000))
+                        .tapSurface(if (exists) onRemove else onDismiss)
+                        .padding(vertical = 12.dp),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        if (exists) "حذف التظليل" else "إلغاء",
+                        fontFamily = Cairo,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = c.text,
+                    )
                 }
             }
         }

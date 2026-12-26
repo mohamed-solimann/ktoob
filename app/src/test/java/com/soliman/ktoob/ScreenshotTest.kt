@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.soliman.ktoob.data.Highlight
 import com.soliman.ktoob.data.SampleLibrary
 import com.soliman.ktoob.data.parseLibraryJson
 import com.soliman.ktoob.data.Account
@@ -270,6 +271,30 @@ class ScreenshotTest {
                 allBooks = books, onOpenBook = {}, downloaded = false,
             )
         }
+    }
+
+    @Test
+    fun readerHighlighted() = shot("07b_reader_highlight") {
+        ReaderScreen(
+            book = books.first(),
+            fontScale = 1f,
+            onBack = {},
+            onListen = {},
+            highlights = listOf(
+                Highlight(section = 0, paragraph = 0, color = "yellow", note = "أهم فكرة في الكتاب كله"),
+                Highlight(section = 0, paragraph = 1, color = "green"),
+            ),
+        )
+    }
+
+    @Test
+    fun readerLargeText() = shot("07c_reader_large") {
+        ReaderScreen(book = books.first(), fontScale = 1.3f, onBack = {}, onListen = {})
+    }
+
+    @Test
+    fun readerSmallText() = shot("07d_reader_small") {
+        ReaderScreen(book = books.first(), fontScale = 0.9f, onBack = {}, onListen = {})
     }
 
     @Test

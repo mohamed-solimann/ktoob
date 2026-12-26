@@ -61,6 +61,7 @@ import com.soliman.ktoob.auth.GoogleSignIn
 import com.soliman.ktoob.data.Account
 import com.soliman.ktoob.data.AccountClient
 import com.soliman.ktoob.data.AccountStore
+import com.soliman.ktoob.data.Highlight
 import com.soliman.ktoob.data.Unauthorized
 import com.soliman.ktoob.ui.screens.AccountScreen
 import com.soliman.ktoob.ui.screens.ActivitiesScreen
@@ -226,7 +227,7 @@ fun KtoobApp() {
     val libraryListState = remember { androidx.compose.foundation.lazy.LazyListState() }
     androidx.activity.compose.BackHandler(enabled = stack.size > 1) { goBack() }
     var themeMode by remember { mutableStateOf("تلقائي") }
-    var fontScale by remember { mutableStateOf(1f) }
+    var fontScale by remember { mutableStateOf(AccountStore(context).readerScale) }
     val scope = rememberCoroutineScope()
     val store = remember { AccountStore(context) }
     val client = remember { AccountClient() }
@@ -467,6 +468,9 @@ fun KtoobApp() {
 
                 is Route.Reader -> {
                     val book = books.firstOrNull { it.id == r.id } ?: books.first()
+                    // Re-read the marks whenever one is added or removed.
+                    var marksTick by remember { mutableStateOf(0) }
+                    val marks = remember(book.id, marksTick) { store.highlights(book.id) }
                     ReaderScreen(
                         book = book,
                         fontScale = fontScale,
@@ -474,6 +478,19 @@ fun KtoobApp() {
                         onListen = {
                             playBook(context, hub, book)
                             open(Route.Player(book.id))
+                        },
+                        onFontScale = { next ->
+                            fontScale = next
+                            store.readerScale = next
+                        },
+                        highlights = marks,
+                        onSaveHighlight = { section, paragraph, color, note ->
+                            store.saveHighlight(book.id, Highlight(section, paragraph, color, note))
+                            marksTick++
+                        },
+                        onRemoveHighlight = { section, paragraph ->
+                            store.removeHighlight(book.id, section, paragraph)
+                            marksTick++
                         },
                     )
                 }

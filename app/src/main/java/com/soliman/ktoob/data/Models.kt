@@ -51,4 +51,16 @@ data class Book(
         }
 }
 
+/**
+ * A marked passage. Stored per book, keyed by section and paragraph, so it comes
+ * back when the book is reopened and survives a restart.
+ */
+data class Highlight(
+    val section: Int,
+    val paragraph: Int,
+    val color: String,
+    val note: String? = null,
+    val at: Long = 0L,
+)
+
 data class Category(val name: String, val count: Int)

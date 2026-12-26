@@ -65,6 +65,57 @@ class AccountStore(context: Context) {
         prefs.edit().putString("recent", o.toString()).apply()
     }
 
+    /** Marked passages for one book, newest first. */
+    fun highlights(bookId: String): List<Highlight> {
+        val raw = prefs.getString("highlights_" + bookId, null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                Highlight(
+                    section = o.optInt("section", -1),
+                    paragraph = o.optInt("paragraph", -1),
+                    color = o.optString("color", "yellow"),
+                    note = o.optString("note").ifBlank { null },
+                    at = o.optLong("at", 0L),
+                )
+            }.filter { it.section >= 0 && it.paragraph >= 0 }.sortedByDescending { it.at }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveHighlight(bookId: String, highlight: Highlight) {
+        val next = highlights(bookId).filterNot {
+            it.section == highlight.section && it.paragraph == highlight.paragraph
+        } + highlight.copy(at = System.currentTimeMillis())
+        writeHighlights(bookId, next)
+    }
+
+    fun removeHighlight(bookId: String, section: Int, paragraph: Int) {
+        writeHighlights(bookId, highlights(bookId).filterNot {
+            it.section == section && it.paragraph == paragraph
+        })
+    }
+
+    private fun writeHighlights(bookId: String, list: List<Highlight>) {
+        val arr = JSONArray()
+        list.forEach { h ->
+            arr.put(
+                JSONObject()
+                    .put("section", h.section)
+                    .put("paragraph", h.paragraph)
+                    .put("color", h.color)
+                    .put("note", h.note ?: "")
+                    .put("at", h.at)
+            )
+        }
+        prefs.edit().putString("highlights_" + bookId, arr.toString()).apply()
+    }
+
+    /** Reading font size, remembered across sessions. */
+    var readerScale: Float
+        get() = prefs.getFloat("reader_scale", 1f)
+        set(value) = prefs.edit().putFloat("reader_scale", value).apply()
+
     fun account(): Account? {
         val raw = prefs.getString("account", null) ?: return null
         return runCatching {
