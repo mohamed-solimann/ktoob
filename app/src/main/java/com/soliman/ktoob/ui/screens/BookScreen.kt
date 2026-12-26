@@ -684,6 +684,9 @@ fun SettingsScreen(
     onThemeMode: (String) -> Unit,
     fontScale: Float,
     onFontScale: (Float) -> Unit,
+    accountEmail: String? = null,
+    accountName: String? = null,
+    onOpenAccount: () -> Unit = {},
 ) {
     val c = KtoobPalette.colors
     KtoobBackdrop {
@@ -700,6 +703,40 @@ fun SettingsScreen(
                     color = c.text,
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
+            }
+            item {
+                com.soliman.ktoob.ui.components.GlassCard(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    padding = 18.dp,
+                    corner = 24.dp,
+                    onClick = onOpenAccount,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                if (accountEmail == null) "حسابك" else (accountName ?: accountEmail),
+                                fontFamily = Cairo,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = c.text,
+                            )
+                            Text(
+                                if (accountEmail == null)
+                                    "سجّل بحساب جوجل عشان تقدمك يرجع لك على أي موبايل. اختياري تمامًا."
+                                else accountEmail,
+                                fontFamily = Cairo,
+                                fontSize = 11.sp,
+                                color = c.muted,
+                            )
+                        }
+                        Icon(
+                            androidx.compose.material.icons.Icons.Rounded.ChevronLeft,
+                            contentDescription = null,
+                            tint = c.muted,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
             }
             item {
                 SettingCard("المظهر") {

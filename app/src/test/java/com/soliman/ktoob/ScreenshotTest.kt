@@ -30,6 +30,8 @@ import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.soliman.ktoob.data.SampleLibrary
 import com.soliman.ktoob.data.parseLibraryJson
+import com.soliman.ktoob.data.Account
+import com.soliman.ktoob.ui.screens.AccountScreen
 import com.soliman.ktoob.ui.screens.BookScreen
 import com.soliman.ktoob.ui.screens.ExploreScreen
 import com.soliman.ktoob.ui.screens.HomeScreen
@@ -234,6 +236,53 @@ class ScreenshotTest {
             savedIds = setOf("cant-hurt-me", "atomic-habits"),
             progress = mapOf("cant-hurt-me" to 0.42f, "deep-work" to 0.18f),
             onOpenBook = {},
+        )
+    }
+
+
+    @Test
+    fun accountSignedOut() = shot("08_account_out") {
+        AccountScreen(
+            account = null,
+            syncing = false,
+            message = null,
+            lastSync = 0L,
+            onSignIn = {},
+            onSignOut = {},
+            onPrivacy = {},
+            onBack = {},
+        )
+    }
+
+    @Test
+    fun accountSignedIn() = shot("08b_account_in") {
+        AccountScreen(
+            account = Account(
+                uid = "u1",
+                email = "mohamed.solimann01@gmail.com",
+                name = "محمد سليمان",
+                picture = null,
+            ),
+            syncing = false,
+            message = "تم تسجيل الدخول، وتقدمك بقى محفوظ على حسابك.",
+            lastSync = System.currentTimeMillis() - 7 * 60_000L,
+            onSignIn = {},
+            onSignOut = {},
+            onPrivacy = {},
+            onBack = {},
+        )
+    }
+
+    @Test
+    fun settingsWithAccount() = shot("06b_settings_account", Route.Settings) {
+        SettingsScreen(
+            themeMode = "تلقائي",
+            onThemeMode = {},
+            fontScale = 1f,
+            onFontScale = {},
+            accountEmail = "mohamed.solimann01@gmail.com",
+            accountName = "محمد سليمان",
+            onOpenAccount = {},
         )
     }
 

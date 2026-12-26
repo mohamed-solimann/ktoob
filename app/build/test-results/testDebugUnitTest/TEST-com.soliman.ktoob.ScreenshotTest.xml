@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.soliman.ktoob.ScreenshotTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-26T21:28:27" hostname="modal" time="10.567">
+<testsuite name="com.soliman.ktoob.ScreenshotTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-26T21:42:50" hostname="modal" time="9.371">
   <properties/>
-  <testcase name="home" classname="com.soliman.ktoob.ScreenshotTest" time="9.649"/>
-  <testcase name="library" classname="com.soliman.ktoob.ScreenshotTest" time="0.918"/>
+  <testcase name="accountSignedOut" classname="com.soliman.ktoob.ScreenshotTest" time="8.691"/>
+  <testcase name="accountSignedIn" classname="com.soliman.ktoob.ScreenshotTest" time="0.68"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

@@ -57,6 +57,12 @@ import com.soliman.ktoob.data.Book
 import com.soliman.ktoob.data.RemoteBookRepository
 import com.soliman.ktoob.data.SampleLibrary
 import com.soliman.ktoob.playback.KtoobPlaybackService
+import com.soliman.ktoob.auth.GoogleSignIn
+import com.soliman.ktoob.data.Account
+import com.soliman.ktoob.data.AccountClient
+import com.soliman.ktoob.data.AccountStore
+import com.soliman.ktoob.data.Unauthorized
+import com.soliman.ktoob.ui.screens.AccountScreen
 import com.soliman.ktoob.ui.screens.BookScreen
 import com.soliman.ktoob.ui.screens.ExploreScreen
 import com.soliman.ktoob.ui.screens.HomeScreen
@@ -80,6 +86,7 @@ sealed interface Route {
     data object Explore : Route
     data object Library : Route
     data object Settings : Route
+    data object Account : Route
     data class Book(val id: String) : Route
     data class Player(val id: String) : Route
     data class Reader(val id: String) : Route
@@ -214,12 +221,32 @@ fun KtoobApp() {
     androidx.activity.compose.BackHandler(enabled = stack.size > 1) { goBack() }
     var themeMode by remember { mutableStateOf("تلقائي") }
     var fontScale by remember { mutableStateOf(1f) }
-    val savedIds = remember { mutableStateListOf("cant-hurt-me", "atomic-habits") }
-    val progress = remember { mutableStateMapOf<String, Float>() }
+    val scope = rememberCoroutineScope()
+    val store = remember { AccountStore(context) }
+    val client = remember { AccountClient() }
+    val savedIds = remember { mutableStateListOf<String>().apply { addAll(store.saved()) } }
+    val progress = remember { mutableStateMapOf<String, Float>().apply { putAll(store.progress()) } }
+    var account by remember { mutableStateOf(store.account()) }
+    var syncing by remember { mutableStateOf(false) }
+    var accountMessage by remember { mutableStateOf<String?>(null) }
+    var lastSync by remember { mutableStateOf(store.lastSync) }
+    var pushJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
+    // Everything the person does is written to the phone first; the account copy follows.
+    fun persist() {
+        store.saveProgress(progress.toMap(), savedIds.toSet())
+        val token = store.token() ?: return
+        pushJob?.cancel()
+        pushJob = scope.launch {
+            delay(1200)
+            runCatching { client.push(token, progress.toMap(), savedIds.toSet()) }
+                .onSuccess { lastSync = System.currentTimeMillis(); store.lastSync = lastSync }
+                .onFailure { if (it is Unauthorized) { store.saveToken(null) } }
+        }
+    }
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("الكل") }
     val hub = rememberPlayerHub()
-    val scope = rememberCoroutineScope()
 
     val dark = when (themeMode) {
         "فاتح" -> false
@@ -272,6 +299,69 @@ fun KtoobApp() {
                     onThemeMode = { themeMode = it },
                     fontScale = fontScale,
                     onFontScale = { fontScale = it },
+                    accountEmail = account?.email,
+                    accountName = account?.name,
+                    onOpenAccount = { open(Route.Account) },
+                )
+
+                is Route.Account -> AccountScreen(
+                    account = account,
+                    syncing = syncing,
+                    message = accountMessage,
+                    lastSync = lastSync,
+                    onBack = { goBack() },
+                    onSignIn = {
+                        val activity = context as? android.app.Activity
+                        if (activity == null) {
+                            accountMessage = "تسجيل الدخول محتاج يشتغل من التطبيق نفسه."
+                        } else {
+                            syncing = true
+                            accountMessage = null
+                            scope.launch {
+                                try {
+                                    val token = GoogleSignIn.idToken(activity)
+                                    val result = client.signIn(token)
+                                    // Keep the phone's own progress, add what the account already had.
+                                    result.progress.books.forEach { (id, value) ->
+                                        val local = progress[id] ?: 0f
+                                        if (value > local) progress[id] = value
+                                    }
+                                    savedIds.addAll(result.progress.saved.filter { !savedIds.contains(it) })
+                                    account = result.account
+                                    store.saveAccount(result.account)
+                                    store.saveToken(token)
+                                    store.saveProgress(progress.toMap(), savedIds.toSet())
+                                    runCatching { client.push(token, progress.toMap(), savedIds.toSet()) }
+                                    lastSync = System.currentTimeMillis()
+                                    store.lastSync = lastSync
+                                    accountMessage = "تم تسجيل الدخول، وتقدمك بقى محفوظ على حسابك."
+                                } catch (t: Throwable) {
+                                    accountMessage = if (!GoogleSignIn.configured) {
+                                        "تسجيل الدخول لسه مش متظبط على السيرفر."
+                                    } else {
+                                        "تسجيل الدخول ما كملش. جرّب تاني."
+                                    }
+                                } finally {
+                                    syncing = false
+                                }
+                            }
+                        }
+                    },
+                    onSignOut = {
+                        account = null
+                        store.saveAccount(null)
+                        accountMessage = "تم تسجيل الخروج. تقدمك على الموبايل زي ما هو."
+                    },
+                    onPrivacy = {
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse(AccountClient.BASE + "/privacy"),
+                                )
+                            )
+                        }
+                    },
                 )
 
                 is Route.Book -> {
@@ -285,12 +375,13 @@ fun KtoobApp() {
                         onBack = { goBack() },
                         onToggleSave = {
                             if (savedIds.contains(book.id)) savedIds.remove(book.id) else savedIds.add(book.id)
+                            persist()
                         },
                         onPlay = {
                             playBook(context, hub, book)
                             open(Route.Player(book.id))
                         },
-                        onProgress = { progress[book.id] = it },
+                        onProgress = { progress[book.id] = it; persist() },
                         allBooks = books,
                         onOpenBook = { open(Route.Book(it)) },
                         onDownload = {

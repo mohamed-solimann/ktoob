@@ -33,3 +33,23 @@
 ```
 
 APK: `app/build/outputs/apk/debug/app-debug.apk`
+
+## الحساب والمزامنة (تسجيل الدخول بجوجل)
+
+التطبيق شغال بالكامل من غير حساب. اللي بيسجل دخول بحساب جوجل بيتحفظ تقدمه على حسابه ويرجع له على أي موبايل.
+
+- التطبيق بيحفظ التقدم على الموبايل الأول (`AccountStore`)، وبعدين يبعته للسيرفر.
+- تسجيل الدخول: Google Credential Manager، وبيرجّع ID token، والسيرفر (Cloudflare Worker في مجلد `ktoob-dashboard`) بيتحقق منه على مفاتيح جوجل العامة. مفيش أي مفتاح سري في التطبيق ولا في الصفحة.
+- نقاط النهاية: `POST /api/auth/google`، `GET|PUT /api/progress`، `GET /api/accounts` (بجلسة الأدمن)، وصفحة الخصوصية على `/privacy`.
+
+### خطوات التهيئة (لمرة واحدة)
+
+1. في Google Cloud Console: شاشة موافقة OAuth من نوع External، وحالتها **In production**، مع لينك سياسة الخصوصية `https://ktoob.mohamed-solimann01.workers.dev/privacy`.
+2. إنشاء OAuth client من نوع **Android** بحزمة `com.soliman.ktoob` وبصمة SHA-1.
+3. إنشاء OAuth client من نوع **Web** — الـ client id بتاعه هو اللي بيتحط في `GOOGLE_WEB_CLIENT_ID`.
+4. تمرير الـ id وقت البناء: `-PktoobGoogleClientId=XXXX.apps.googleusercontent.com` أو في `gradle.properties`.
+5. على السيرفر: `npx wrangler secret put GOOGLE_CLIENT_ID` بنفس القيمة (بيتحقق منها كـ `aud`).
+
+### لما ننشر على Google Play
+
+Play بيعيد توقيع التطبيق بمفتاح جوجل، فبصمة الـ debug مش هتنفع هناك. الخطوة الوحيدة المطلوبة: إضافة **SHA-1 بتاع Play App Signing** (من Play Console ← App integrity) لنفس OAuth client الأندرويد. مفيش أي تغيير في الكود ولا في الـ client id، فمش محتاج بناء جديد — بس إضافة البصمة.
