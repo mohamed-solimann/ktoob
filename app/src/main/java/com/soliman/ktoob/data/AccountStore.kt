@@ -40,6 +40,31 @@ class AccountStore(context: Context) {
             .apply()
     }
 
+    /** Books this phone has opened, newest first, as bookId to when it was opened. */
+    fun recent(): List<Pair<String, Long>> {
+        val raw = prefs.getString("recent", null) ?: return emptyList()
+        return runCatching {
+            val o = JSONObject(raw)
+            val out = mutableListOf<Pair<String, Long>>()
+            val keys = o.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                out.add(k to o.optLong(k))
+            }
+            out.sortedByDescending { it.second }.take(20)
+        }.getOrDefault(emptyList())
+    }
+
+    fun markOpened(id: String) {
+        if (id.isBlank()) return
+        val next = recent().toMutableList()
+        next.removeAll { it.first == id }
+        next.add(0, id to System.currentTimeMillis())
+        val o = JSONObject()
+        next.take(20).forEach { (bookId, at) -> o.put(bookId, at) }
+        prefs.edit().putString("recent", o.toString()).apply()
+    }
+
     fun account(): Account? {
         val raw = prefs.getString("account", null) ?: return null
         return runCatching {

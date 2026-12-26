@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,6 +79,44 @@ fun KtoobBackdrop(
                 )
             },
         content = content,
+    )
+}
+
+/**
+ * Back control for a pushed screen. RTL is the app's only direction, so this sits
+ * on the leading edge (the right) and points outward. Every screen uses it, so the
+ * arrow can never end up pointing at the edge it is attached to.
+ */
+@Composable
+fun KtoobBackButton(onClick: () -> Unit, size: Dp = 40.dp) {
+    val c = KtoobPalette.colors
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(if (c.isDark) Color(0x1FFFFFFF) else Color(0xCCFFFFFF))
+            .border(1.dp, c.glassBorder, CircleShape)
+            .tapSurface(onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.Rounded.ArrowForward,
+            contentDescription = "رجوع",
+            tint = c.text,
+            modifier = Modifier.size(size * 0.5f),
+        )
+    }
+}
+
+/** Disclosure chevron for a row that opens something: points to the trailing edge. */
+@Composable
+fun RowChevron(tint: Color? = null, size: Dp = 20.dp) {
+    val c = KtoobPalette.colors
+    Icon(
+        Icons.Rounded.ChevronLeft,
+        contentDescription = null,
+        tint = tint ?: c.muted,
+        modifier = Modifier.size(size),
     )
 }
 

@@ -32,6 +32,8 @@ import com.soliman.ktoob.data.SampleLibrary
 import com.soliman.ktoob.data.parseLibraryJson
 import com.soliman.ktoob.data.Account
 import com.soliman.ktoob.ui.screens.AccountScreen
+import com.soliman.ktoob.ui.screens.ProfileScreen
+import com.soliman.ktoob.ui.screens.ActivitiesScreen
 import com.soliman.ktoob.ui.screens.BookScreen
 import com.soliman.ktoob.ui.screens.ExploreScreen
 import com.soliman.ktoob.ui.screens.HomeScreen
@@ -103,6 +105,37 @@ class ScreenshotTest {
             onOpenBook = {},
             onPlay = {},
             onSearch = {},
+        )
+    }
+
+
+    @Test
+    fun homeRefreshing() = shot("01d_home_refreshing", Route.Home) {
+        HomeScreen(
+            books = books,
+            continueBook = books.first(),
+            continueProgress = 0.42f,
+            selectedCategory = "الكل",
+            onCategory = {},
+            onOpenBook = {},
+            onPlay = {},
+            onSearch = {},
+            refreshing = true,
+        )
+    }
+
+    @Test
+    fun homeRefreshFailed() = shot("01e_home_refresh_failed", Route.Home) {
+        HomeScreen(
+            books = books,
+            continueBook = books.first(),
+            continueProgress = 0.42f,
+            selectedCategory = "الكل",
+            onCategory = {},
+            onOpenBook = {},
+            onPlay = {},
+            onSearch = {},
+            refreshMessage = "مش قادر أجيب آخر تحديث دلوقتي. الكتب اللي تحت دي آخر نسخة محفوظة على الموبايل.",
         )
     }
 
@@ -241,7 +274,7 @@ class ScreenshotTest {
 
 
     @Test
-    fun accountSignedOut() = shot("08_account_out") {
+    fun accountSignedOut() = shot("08_account_out", Route.Account) {
         AccountScreen(
             account = null,
             syncing = false,
@@ -249,13 +282,16 @@ class ScreenshotTest {
             lastSync = 0L,
             onSignIn = {},
             onSignOut = {},
-            onPrivacy = {},
-            onBack = {},
+            onProfile = {},
+            onLibrary = {},
+            onActivity = {},
+            onSettings = {},
+            onShare = {},
         )
     }
 
     @Test
-    fun accountSignedIn() = shot("08b_account_in") {
+    fun accountSignedIn() = shot("08b_account_in", Route.Account) {
         AccountScreen(
             account = Account(
                 uid = "u1",
@@ -264,17 +300,71 @@ class ScreenshotTest {
                 picture = null,
             ),
             syncing = false,
-            message = "تم تسجيل الدخول، وتقدمك بقى محفوظ على حسابك.",
+            message = null,
             lastSync = System.currentTimeMillis() - 7 * 60_000L,
             onSignIn = {},
             onSignOut = {},
-            onPrivacy = {},
+            onProfile = {},
+            onLibrary = {},
+            onActivity = {},
+            onSettings = {},
+            onShare = {},
+        )
+    }
+
+    @Test
+    fun profileSignedIn() = shot("08c_profile_in") {
+        ProfileScreen(
+            account = Account(
+                uid = "u1",
+                email = "mohamed.solimann01@gmail.com",
+                name = "محمد سليمان",
+                picture = null,
+            ),
+            inProgress = 2,
+            saved = 3,
+            finished = 1,
+            syncing = false,
+            message = null,
+            lastSync = System.currentTimeMillis() - 7 * 60_000L,
+            onSignIn = {},
+            onSignOut = {},
             onBack = {},
         )
     }
 
     @Test
-    fun settingsWithAccount() = shot("06b_settings_account", Route.Settings) {
+    fun profileSignedOut() = shot("08d_profile_out") {
+        ProfileScreen(
+            account = null,
+            inProgress = 0,
+            saved = 0,
+            finished = 0,
+            syncing = false,
+            message = null,
+            lastSync = 0L,
+            onSignIn = {},
+            onSignOut = {},
+            onBack = {},
+        )
+    }
+
+    @Test
+    fun activities() = shot("08e_activity") {
+        ActivitiesScreen(
+            books = books,
+            recent = listOf(
+                "cant-hurt-me" to System.currentTimeMillis() - 3 * 60_000L,
+                "atomic-habits" to System.currentTimeMillis() - 26 * 60 * 60_000L,
+                "deep-work" to System.currentTimeMillis() - 4 * 24 * 60 * 60_000L,
+            ),
+            onOpenBook = {},
+            onBack = {},
+        )
+    }
+
+    @Test
+    fun settingsWithAccount() = shot("06b_settings_account") {
         SettingsScreen(
             themeMode = "تلقائي",
             onThemeMode = {},
@@ -283,12 +373,13 @@ class ScreenshotTest {
             accountEmail = "mohamed.solimann01@gmail.com",
             accountName = "محمد سليمان",
             onOpenAccount = {},
+            onBack = {},
         )
     }
 
     @Test
-    fun settings() = shot("06_settings", Route.Settings) {
-        SettingsScreen(themeMode = "تلقائي", onThemeMode = {}, fontScale = 1f, onFontScale = {})
+    fun settings() = shot("06_settings") {
+        SettingsScreen(themeMode = "تلقائي", onThemeMode = {}, fontScale = 1f, onFontScale = {}, onBack = {})
     }
 
     @Test

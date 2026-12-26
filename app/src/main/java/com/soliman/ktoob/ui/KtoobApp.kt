@@ -24,8 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,11 +63,13 @@ import com.soliman.ktoob.data.AccountClient
 import com.soliman.ktoob.data.AccountStore
 import com.soliman.ktoob.data.Unauthorized
 import com.soliman.ktoob.ui.screens.AccountScreen
+import com.soliman.ktoob.ui.screens.ActivitiesScreen
 import com.soliman.ktoob.ui.screens.BookScreen
 import com.soliman.ktoob.ui.screens.ExploreScreen
 import com.soliman.ktoob.ui.screens.HomeScreen
 import com.soliman.ktoob.ui.screens.LibraryScreen
 import com.soliman.ktoob.ui.screens.PlayerScreen
+import com.soliman.ktoob.ui.screens.ProfileScreen
 import com.soliman.ktoob.ui.screens.ReaderScreen
 import com.soliman.ktoob.ui.screens.SettingsScreen
 import com.soliman.ktoob.ui.theme.Cairo
@@ -87,6 +89,8 @@ sealed interface Route {
     data object Library : Route
     data object Settings : Route
     data object Account : Route
+    data object Profile : Route
+    data object Activity : Route
     data class Book(val id: String) : Route
     data class Player(val id: String) : Route
     data class Reader(val id: String) : Route
@@ -203,6 +207,8 @@ fun KtoobApp() {
     val context = LocalContext.current
     val repository = remember { RemoteBookRepository(context) }
     var books by remember { mutableStateOf(SampleLibrary.books) }
+    var refreshing by remember { mutableStateOf(false) }
+    var refreshMessage by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         repository.cached()?.let { books = it }
         repository.fetch()?.let { books = it }
@@ -227,6 +233,7 @@ fun KtoobApp() {
     val savedIds = remember { mutableStateListOf<String>().apply { addAll(store.saved()) } }
     val progress = remember { mutableStateMapOf<String, Float>().apply { putAll(store.progress()) } }
     var account by remember { mutableStateOf(store.account()) }
+    var recent by remember { mutableStateOf(store.recent()) }
     var syncing by remember { mutableStateOf(false) }
     var accountMessage by remember { mutableStateOf<String?>(null) }
     var lastSync by remember { mutableStateOf(store.lastSync) }
@@ -247,6 +254,18 @@ fun KtoobApp() {
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("الكل") }
     val hub = rememberPlayerHub()
+    val shareApp: () -> Unit = {
+        runCatching {
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(
+                    android.content.Intent.EXTRA_TEXT,
+                    "ktoob — ملخصات كتب تقراها وتسمعها\nhttps://github.com/mohamed-solimann/ktoob",
+                )
+            }
+            context.startActivity(android.content.Intent.createChooser(send, "شارك ktoob"))
+        }
+    }
 
     val dark = when (themeMode) {
         "فاتح" -> false
@@ -270,6 +289,23 @@ fun KtoobApp() {
                     },
                     onSearch = { switchTab(Route.Explore) },
                     listState = homeListState,
+                    refreshing = refreshing,
+                    onRefresh = {
+                        if (!refreshing) {
+                            refreshing = true
+                            refreshMessage = null
+                            scope.launch {
+                                val fresh = repository.fetch()
+                                refreshing = false
+                                if (fresh != null) {
+                                    books = fresh
+                                } else {
+                                    refreshMessage = "مش قادر أجيب آخر تحديث دلوقتي. الكتب اللي تحت دي آخر نسخة محفوظة على الموبايل."
+                                }
+                            }
+                        }
+                    },
+                    refreshMessage = refreshMessage,
                 )
 
                 is Route.Explore -> ExploreScreen(
@@ -302,6 +338,17 @@ fun KtoobApp() {
                     accountEmail = account?.email,
                     accountName = account?.name,
                     onOpenAccount = { open(Route.Account) },
+                    onBack = { goBack() },
+                    onPrivacy = {
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse(AccountClient.BASE + "/privacy"),
+                                )
+                            )
+                        }
+                    },
                 )
 
                 is Route.Account -> AccountScreen(
@@ -309,7 +356,11 @@ fun KtoobApp() {
                     syncing = syncing,
                     message = accountMessage,
                     lastSync = lastSync,
-                    onBack = { goBack() },
+                    onProfile = { open(Route.Profile) },
+                    onLibrary = { switchTab(Route.Library) },
+                    onActivity = { open(Route.Activity) },
+                    onSettings = { open(Route.Settings) },
+                    onShare = shareApp,
                     onSignIn = {
                         val activity = context as? android.app.Activity
                         if (activity == null) {
@@ -352,20 +403,39 @@ fun KtoobApp() {
                         store.saveAccount(null)
                         accountMessage = "تم تسجيل الخروج. تقدمك على الموبايل زي ما هو."
                     },
-                    onPrivacy = {
-                        runCatching {
-                            context.startActivity(
-                                android.content.Intent(
-                                    android.content.Intent.ACTION_VIEW,
-                                    android.net.Uri.parse(AccountClient.BASE + "/privacy"),
-                                )
-                            )
-                        }
+                )
+
+                is Route.Profile -> ProfileScreen(
+                    account = account,
+                    inProgress = progress.count { it.value > 0.02f && it.value < 0.98f },
+                    saved = savedIds.size,
+                    finished = progress.count { it.value >= 0.98f },
+                    syncing = syncing,
+                    message = accountMessage,
+                    lastSync = lastSync,
+                    onSignIn = { open(Route.Account) },
+                    onSignOut = {
+                        account = null
+                        store.saveAccount(null)
+                        accountMessage = "تم تسجيل الخروج. تقدمك على الموبايل زي ما هو."
+                        goBack()
                     },
+                    onBack = { goBack() },
+                )
+
+                is Route.Activity -> ActivitiesScreen(
+                    books = books,
+                    recent = recent,
+                    onOpenBook = { open(Route.Book(it)) },
+                    onBack = { goBack() },
                 )
 
                 is Route.Book -> {
                     val book = books.firstOrNull { it.id == r.id } ?: books.first()
+                    LaunchedEffect(book.id) {
+                        store.markOpened(book.id)
+                        recent = store.recent()
+                    }
                     var downloadTick by remember { mutableStateOf(0) }
                     val downloaded = remember(book.id, downloadTick) { isBookDownloaded(context, book) }
                     BookScreen(
@@ -445,7 +515,7 @@ fun KtoobApp() {
             }
 
             val showBar = current is Route.Home || current is Route.Explore ||
-                current is Route.Library || current is Route.Settings
+                current is Route.Library || current is Route.Account
             if (showBar) {
                 KtoobBottomBar(
                     current = current,
@@ -464,7 +534,7 @@ fun KtoobBottomBar(current: Route, onSelect: (Route) -> Unit, modifier: Modifier
         Triple("الرئيسية", Icons.Rounded.Home, Route.Home),
         Triple("استكشف", Icons.Rounded.Search, Route.Explore),
         Triple("مكتبتي", Icons.Rounded.MenuBook, Route.Library),
-        Triple("الإعدادات", Icons.Rounded.Settings, Route.Settings),
+        Triple("الحساب", Icons.Rounded.Person, Route.Account),
     )
     Box(
         modifier = modifier

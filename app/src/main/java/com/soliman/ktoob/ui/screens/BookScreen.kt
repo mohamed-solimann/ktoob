@@ -230,10 +230,7 @@ private fun HeroRow(book: Book, tags: List<String>) {
                 color = c.text,
             )
             Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(book.author, fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = c.yellow)
-                Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = c.yellow, modifier = Modifier.size(16.dp))
-            }
+            Text(book.author, fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = c.yellow)
             Spacer(Modifier.height(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 tags.take(2).forEach { tag ->
@@ -687,6 +684,8 @@ fun SettingsScreen(
     accountEmail: String? = null,
     accountName: String? = null,
     onOpenAccount: () -> Unit = {},
+    onPrivacy: () -> Unit = {},
+    onBack: (() -> Unit)? = null,
 ) {
     val c = KtoobPalette.colors
     KtoobBackdrop {
@@ -695,14 +694,22 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                Text(
-                    "الإعدادات",
-                    fontFamily = Cairo,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 30.sp,
-                    color = c.text,
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onBack != null) {
+                        com.soliman.ktoob.ui.components.KtoobBackButton(onBack)
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    Text(
+                        "الإعدادات",
+                        fontFamily = Cairo,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = if (onBack != null) 26.sp else 30.sp,
+                        color = c.text,
+                    )
+                }
             }
             item {
                 com.soliman.ktoob.ui.components.GlassCard(
@@ -762,6 +769,33 @@ fun SettingsScreen(
                             modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
                         )
                         Text("أ", fontFamily = Amiri, fontSize = 24.sp, color = c.muted)
+                    }
+                }
+            }
+            item {
+                com.soliman.ktoob.ui.components.GlassCard(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    padding = 18.dp,
+                    corner = 24.dp,
+                    onClick = onPrivacy,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "سياسة الخصوصية",
+                                fontFamily = Cairo,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = c.text,
+                            )
+                            Text(
+                                "إيه اللي بنحفظه وليه، وإزاي تحذفه",
+                                fontFamily = Cairo,
+                                fontSize = 11.sp,
+                                color = c.muted,
+                            )
+                        }
+                        com.soliman.ktoob.ui.components.RowChevron()
                     }
                 }
             }

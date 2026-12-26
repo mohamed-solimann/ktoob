@@ -57,6 +57,7 @@ import com.soliman.ktoob.ui.components.GlassIconButton
 import com.soliman.ktoob.ui.components.GlassPill
 import com.soliman.ktoob.ui.components.HairlineProgress
 import com.soliman.ktoob.ui.components.KtoobBackdrop
+import com.soliman.ktoob.ui.components.KtoobPullToRefresh
 import com.soliman.ktoob.ui.components.SectionHeader
 import com.soliman.ktoob.ui.components.tapSurface
 import com.soliman.ktoob.ui.theme.Amiri
@@ -75,11 +76,15 @@ fun HomeScreen(
     onPlay: (String) -> Unit,
     onSearch: () -> Unit,
     listState: LazyListState = rememberLazyListState(),
+    refreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
+    refreshMessage: String? = null,
 ) {
     val c = KtoobPalette.colors
     val featured = books.firstOrNull { it.featured } ?: books.firstOrNull()
 
     KtoobBackdrop {
+      KtoobPullToRefresh(isRefreshing = refreshing, onRefresh = onRefresh) {
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(top = 12.dp, bottom = 190.dp),
@@ -104,6 +109,19 @@ fun HomeScreen(
                     HomeSearchBar(modifier = Modifier.weight(1f), onClick = onSearch)
                     Spacer(Modifier.width(8.dp))
                     GlassIconButton(Icons.Rounded.NotificationsNone, size = 40.dp)
+                }
+            }
+
+            if (refreshMessage != null) {
+                item {
+                    Text(
+                        refreshMessage,
+                        fontFamily = Cairo,
+                        fontSize = 12.sp,
+                        lineHeight = 19.sp,
+                        color = c.muted,
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
                 }
             }
 
@@ -214,6 +232,7 @@ fun HomeScreen(
             item { CategorySectionHeader("الأقسام", onClick = onSearch) }
             item { CategoriesGrid(onCategory = onCategory) }
         }
+      }
     }
 }
 
