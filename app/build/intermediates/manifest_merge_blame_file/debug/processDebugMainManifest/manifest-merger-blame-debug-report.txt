@@ -46,12 +46,12 @@
 26-->[androidx.core:core:1.13.1] /home/sandbox/.gradle/caches/transforms-4/8e0a0bff2d388b6446750efdf4a5758f/transformed/core-1.13.1/AndroidManifest.xml:28:18-86
 27        android:debuggable="true"
 28        android:extractNativeLibs="false"
-29        android:icon="@drawable/ic_launcher"
-29-->/home/sandbox/ktoob/app/src/main/AndroidManifest.xml:12:9-45
+29        android:icon="@mipmap/ic_launcher"
+29-->/home/sandbox/ktoob/app/src/main/AndroidManifest.xml:12:9-43
 30        android:label="@string/app_name"
 30-->/home/sandbox/ktoob/app/src/main/AndroidManifest.xml:13:9-41
-31        android:roundIcon="@drawable/ic_launcher"
-31-->/home/sandbox/ktoob/app/src/main/AndroidManifest.xml:14:9-50
+31        android:roundIcon="@mipmap/ic_launcher_round"
+31-->/home/sandbox/ktoob/app/src/main/AndroidManifest.xml:14:9-54
 32        android:supportsRtl="true"
 32-->/home/sandbox/ktoob/app/src/main/AndroidManifest.xml:15:9-35
 33        android:theme="@style/Theme.Ktoob" >
@@ -64,8 +64,8 @@
 36-->/home/sandbox/ktoob/app/src/main/AndroidManifest.xml:21:13-94
 37            android:exported="true"
 37-->/home/sandbox/ktoob/app/src/main/AndroidManifest.xml:20:13-36
-38            android:theme="@style/Theme.Ktoob"
-38-->/home/sandbox/ktoob/app/src/main/AndroidManifest.xml:22:13-47
+38            android:theme="@style/Theme.Ktoob.Splash"
+38-->/home/sandbox/ktoob/app/src/main/AndroidManifest.xml:22:13-54
 39            android:windowSoftInputMode="adjustResize" >
 39-->/home/sandbox/ktoob/app/src/main/AndroidManifest.xml:23:13-55
 40            <intent-filter>

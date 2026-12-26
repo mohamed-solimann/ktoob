@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.soliman.ktoob.ScreenshotTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-26T19:20:55" hostname="modal" time="15.942">
+<testsuite name="com.soliman.ktoob.ScreenshotTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-26T19:31:39" hostname="modal" time="18.398">
   <properties/>
-  <testcase name="explore" classname="com.soliman.ktoob.ScreenshotTest" time="9.763"/>
-  <testcase name="player" classname="com.soliman.ktoob.ScreenshotTest" time="0.857"/>
-  <testcase name="homeNarrow320" classname="com.soliman.ktoob.ScreenshotTest" time="0.808"/>
-  <testcase name="homeNarrow360" classname="com.soliman.ktoob.ScreenshotTest" time="0.81"/>
-  <testcase name="book" classname="com.soliman.ktoob.ScreenshotTest" time="0.678"/>
-  <testcase name="home" classname="com.soliman.ktoob.ScreenshotTest" time="0.734"/>
-  <testcase name="library" classname="com.soliman.ktoob.ScreenshotTest" time="0.724"/>
-  <testcase name="homeEnd" classname="com.soliman.ktoob.ScreenshotTest" time="0.848"/>
-  <testcase name="settings" classname="com.soliman.ktoob.ScreenshotTest" time="0.72"/>
+  <testcase name="homeEndShot" classname="com.soliman.ktoob.ScreenshotTest" time="10.94"/>
+  <testcase name="explore" classname="com.soliman.ktoob.ScreenshotTest" time="1.336"/>
+  <testcase name="player" classname="com.soliman.ktoob.ScreenshotTest" time="0.844"/>
+  <testcase name="homeNarrow320" classname="com.soliman.ktoob.ScreenshotTest" time="1.011"/>
+  <testcase name="homeNarrow360" classname="com.soliman.ktoob.ScreenshotTest" time="0.729"/>
+  <testcase name="book" classname="com.soliman.ktoob.ScreenshotTest" time="0.649"/>
+  <testcase name="home" classname="com.soliman.ktoob.ScreenshotTest" time="0.725"/>
+  <testcase name="library" classname="com.soliman.ktoob.ScreenshotTest" time="0.519"/>
+  <testcase name="homeEnd" classname="com.soliman.ktoob.ScreenshotTest" time="1.006"/>
+  <testcase name="settings" classname="com.soliman.ktoob.ScreenshotTest" time="0.636"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

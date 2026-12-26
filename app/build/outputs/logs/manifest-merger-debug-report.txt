@@ -51,6 +51,7 @@ MERGED from [androidx.autofill:autofill:1.0.0] /home/sandbox/.gradle/caches/tran
 MERGED from [androidx.core:core:1.13.1] /home/sandbox/.gradle/caches/transforms-4/8e0a0bff2d388b6446750efdf4a5758f/transformed/core-1.13.1/AndroidManifest.xml:17:1-30:12
 MERGED from [androidx.customview:customview-poolingcontainer:1.0.0] /home/sandbox/.gradle/caches/transforms-4/ca320cc04769201d96ae35a18d4b1c24/transformed/customview-poolingcontainer-1.0.0/AndroidManifest.xml:17:1-23:12
 MERGED from [androidx.core:core-ktx:1.13.1] /home/sandbox/.gradle/caches/transforms-4/ee0481a11330c26fe06a00831ef0481b/transformed/core-ktx-1.13.1/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.core:core-splashscreen:1.0.1] /home/sandbox/.gradle/caches/transforms-4/08a5c87c8b8ae2e447c478574aaf3a93/transformed/core-splashscreen-1.0.1/AndroidManifest.xml:17:1-24:12
 MERGED from [androidx.compose.runtime:runtime-saveable-android:1.6.8] /home/sandbox/.gradle/caches/transforms-4/6bef251489f0fc420fa1f568442a9df9/transformed/runtime-saveable-release/AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.compose.runtime:runtime-android:1.6.8] /home/sandbox/.gradle/caches/transforms-4/06c3170746c2eac97a8eec0026d54956/transformed/runtime-release/AndroidManifest.xml:2:1-7:12
 MERGED from [androidx.annotation:annotation-experimental:1.4.0] /home/sandbox/.gradle/caches/transforms-4/b602daaf2448be52ca00da64464dbe99/transformed/annotation-experimental-1.4.0/AndroidManifest.xml:2:1-7:12
@@ -117,9 +118,9 @@ MERGED from [androidx.startup:startup-runtime:1.1.1] /home/sandbox/.gradle/cache
 	android:label
 		ADDED from /home/sandbox/ktoob/app/src/main/AndroidManifest.xml:13:9-41
 	android:roundIcon
-		ADDED from /home/sandbox/ktoob/app/src/main/AndroidManifest.xml:14:9-50
+		ADDED from /home/sandbox/ktoob/app/src/main/AndroidManifest.xml:14:9-54
 	android:icon
-		ADDED from /home/sandbox/ktoob/app/src/main/AndroidManifest.xml:12:9-45
+		ADDED from /home/sandbox/ktoob/app/src/main/AndroidManifest.xml:12:9-43
 	android:allowBackup
 		ADDED from /home/sandbox/ktoob/app/src/main/AndroidManifest.xml:11:9-35
 	android:theme
@@ -133,7 +134,7 @@ ADDED from /home/sandbox/ktoob/app/src/main/AndroidManifest.xml:18:9-28:20
 	android:configChanges
 		ADDED from /home/sandbox/ktoob/app/src/main/AndroidManifest.xml:21:13-94
 	android:theme
-		ADDED from /home/sandbox/ktoob/app/src/main/AndroidManifest.xml:22:13-47
+		ADDED from /home/sandbox/ktoob/app/src/main/AndroidManifest.xml:22:13-54
 	android:name
 		ADDED from /home/sandbox/ktoob/app/src/main/AndroidManifest.xml:19:13-41
 intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
@@ -258,6 +259,8 @@ MERGED from [androidx.customview:customview-poolingcontainer:1.0.0] /home/sandbo
 MERGED from [androidx.customview:customview-poolingcontainer:1.0.0] /home/sandbox/.gradle/caches/transforms-4/ca320cc04769201d96ae35a18d4b1c24/transformed/customview-poolingcontainer-1.0.0/AndroidManifest.xml:20:5-21:38
 MERGED from [androidx.core:core-ktx:1.13.1] /home/sandbox/.gradle/caches/transforms-4/ee0481a11330c26fe06a00831ef0481b/transformed/core-ktx-1.13.1/AndroidManifest.xml:5:5-44
 MERGED from [androidx.core:core-ktx:1.13.1] /home/sandbox/.gradle/caches/transforms-4/ee0481a11330c26fe06a00831ef0481b/transformed/core-ktx-1.13.1/AndroidManifest.xml:5:5-44
+MERGED from [androidx.core:core-splashscreen:1.0.1] /home/sandbox/.gradle/caches/transforms-4/08a5c87c8b8ae2e447c478574aaf3a93/transformed/core-splashscreen-1.0.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.core:core-splashscreen:1.0.1] /home/sandbox/.gradle/caches/transforms-4/08a5c87c8b8ae2e447c478574aaf3a93/transformed/core-splashscreen-1.0.1/AndroidManifest.xml:20:5-22:41
 MERGED from [androidx.compose.runtime:runtime-saveable-android:1.6.8] /home/sandbox/.gradle/caches/transforms-4/6bef251489f0fc420fa1f568442a9df9/transformed/runtime-saveable-release/AndroidManifest.xml:5:5-44
 MERGED from [androidx.compose.runtime:runtime-saveable-android:1.6.8] /home/sandbox/.gradle/caches/transforms-4/6bef251489f0fc420fa1f568442a9df9/transformed/runtime-saveable-release/AndroidManifest.xml:5:5-44
 MERGED from [androidx.compose.runtime:runtime-android:1.6.8] /home/sandbox/.gradle/caches/transforms-4/06c3170746c2eac97a8eec0026d54956/transformed/runtime-release/AndroidManifest.xml:5:5-44

@@ -102,10 +102,30 @@ class ScreenshotTest {
             )
         }
         shot(
-            "01b_home_end",
+            "01b_home_sections",
             Route.Home,
-            after = { composeRule.onAllNodes(hasScrollToIndexAction())[0].performScrollToIndex(10) },
+            after = { composeRule.onAllNodes(hasScrollToIndexAction())[0].performScrollToIndex(6) },
         ) { content() }
+    }
+
+    @Test
+    fun homeEndShot() {
+        shot(
+            "01c_home_end",
+            Route.Home,
+            after = { composeRule.onAllNodes(hasScrollToIndexAction())[0].performScrollToIndex(14) },
+        ) {
+            HomeScreen(
+                books = books,
+                continueBook = books.first(),
+                continueProgress = 0.42f,
+                selectedCategory = "الكل",
+                onCategory = {},
+                onOpenBook = {},
+                onPlay = {},
+                onSearch = {},
+            )
+        }
     }
 
     @Test

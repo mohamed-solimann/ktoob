@@ -25,7 +25,7 @@ object SampleLibrary {
         deepWork,
         mindset,
         richDad,
-    )
+    ) + ExtraBooks.all
 
     private val cantHurtMe = Book(
         id = "cant-hurt-me",

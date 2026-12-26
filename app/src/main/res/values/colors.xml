@@ -1,4 +1,5 @@
 <resources>
     <color name="brand_bg">#F6F3EA</color>
     <color name="brand_yellow">#FFC531</color>
+    <color name="icon_bg">#FED700</color>
 </resources>

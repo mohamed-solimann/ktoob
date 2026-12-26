@@ -213,6 +213,7 @@ fun BookCover(
     corner: Dp = 20.dp,
     compact: Boolean = false,
     showMark: Boolean = true,
+    showTitle: Boolean = true,
 ) {
     val shape = RoundedCornerShape(corner)
     Box(
@@ -232,6 +233,17 @@ fun BookCover(
                     Brush.verticalGradient(listOf(Color(0x33000000), Color(0x00000000), Color(0x66000000)))
                 )
         )
+        if (!showTitle) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = title.trim().take(1),
+                    fontFamily = Amiri,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (compact) 44.sp else 64.sp,
+                    color = Color.White.copy(alpha = 0.34f),
+                )
+            }
+        }
         Column(
             Modifier.fillMaxSize().padding(if (compact) 12.dp else 18.dp),
             verticalArrangement = Arrangement.SpaceBetween,
@@ -248,24 +260,26 @@ fun BookCover(
                 Spacer(Modifier.height(1.dp))
             }
             Column {
-                Text(
-                    text = title,
-                    fontFamily = Amiri,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = if (compact) 12.sp else 24.sp,
-                    lineHeight = if (compact) 16.sp else 32.sp,
-                    maxLines = if (compact) 3 else 4,
-                    overflow = TextOverflow.Ellipsis,
-                    color = Color.White,
-                    textAlign = TextAlign.Right,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = author,
-                    fontFamily = Cairo,
-                    fontSize = if (compact) 9.sp else 12.sp,
-                    color = Color.White.copy(alpha = 0.85f),
-                )
+                if (showTitle) {
+                    Text(
+                        text = title,
+                        fontFamily = Amiri,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (compact) 12.sp else 24.sp,
+                        lineHeight = if (compact) 16.sp else 32.sp,
+                        maxLines = if (compact) 3 else 4,
+                        overflow = TextOverflow.Ellipsis,
+                        color = Color.White,
+                        textAlign = TextAlign.Right,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = author,
+                        fontFamily = Cairo,
+                        fontSize = if (compact) 9.sp else 12.sp,
+                        color = Color.White.copy(alpha = 0.85f),
+                    )
+                }
             }
         }
     }

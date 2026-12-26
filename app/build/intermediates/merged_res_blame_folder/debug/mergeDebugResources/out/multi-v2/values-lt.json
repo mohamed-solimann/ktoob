@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.soliman.ktoob.app-mergeDebugResources-48:/values-lt/values-lt.xml",
+            "outputFile": "com.soliman.ktoob.app-mergeDebugResources-49:/values-lt/values-lt.xml",
             "map": [
                 {
                     "source": "/home/sandbox/.gradle/caches/transforms-4/8e0a0bff2d388b6446750efdf4a5758f/transformed/core-1.13.1/res/values-lt/values-lt.xml",

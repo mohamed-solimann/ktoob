@@ -245,6 +245,19 @@ fun SettingsScreen(
             }
             item {
                 SettingCard("عن ktoob") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(id = com.soliman.ktoob.R.drawable.ic_ktoob_mark),
+                            contentDescription = null,
+                            modifier = Modifier.size(58.dp),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("ktoob", fontFamily = Cairo, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = c.text)
+                            Text("ملخصات كتب، تقراها وتسمعها", fontFamily = Cairo, fontSize = 11.sp, color = c.muted)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
                     Text(
                         "مكتبة ملخصات كتب عربية، مقروءة ومسموعة. الملخصات مكتوبة بكلماتنا، والكتب الأصلية متاحة من ناشريها.",
                         fontFamily = Cairo,

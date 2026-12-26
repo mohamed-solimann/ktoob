@@ -1,7 +1,7 @@
 {
     "logs": [
         {
-            "outputFile": "com.soliman.ktoob.app-mergeDebugResources-48:/values-en-rXC/values-en-rXC.xml",
+            "outputFile": "com.soliman.ktoob.app-mergeDebugResources-49:/values-en-rXC/values-en-rXC.xml",
             "map": [
                 {
                     "source": "/home/sandbox/.gradle/caches/transforms-4/a46343d596cd2a9dc852dfbe04ee83f3/transformed/material3-release/res/values-en-rXC/values-en-rXC.xml",

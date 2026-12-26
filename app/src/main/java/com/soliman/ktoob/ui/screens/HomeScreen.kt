@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -159,10 +160,26 @@ fun HomeScreen(
                 }
             }
 
-            item { SectionHeader("مختارات لك", action = "الكل", onAction = onSearch) }
-
-            items(books) { book ->
-                BookRow(book = book, onClick = { onOpenBook(book.id) }, onPlay = { onPlay(book.id) })
+            val homeCategories = listOf("تطوير ذات", "عادات", "إنتاجية", "علم نفس", "أعمال")
+            homeCategories.forEach { cat ->
+                val list = books.filter { it.category == cat }
+                if (list.isNotEmpty()) {
+                    item { CategorySectionHeader(cat, onClick = { onCategory(cat) }) }
+                    item {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(list) { book ->
+                                PortraitBookCard(
+                                    book = book,
+                                    onClick = { onOpenBook(book.id) },
+                                    onPlay = { onPlay(book.id) },
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -302,6 +319,95 @@ fun BookRow(book: Book, onClick: () -> Unit, onPlay: () -> Unit) {
                 }
             }
             GlassIconButton(Icons.Rounded.PlayArrow, size = 38.dp, onClick = onPlay)
+        }
+    }
+}
+
+
+@Composable
+private fun CategorySectionHeader(title: String, onClick: () -> Unit) {
+    val c = KtoobPalette.colors
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = c.text)
+        Row(
+            Modifier.clip(CircleShape).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("أكثر", fontFamily = Cairo, fontSize = 12.sp, color = c.muted)
+            Icon(
+                Icons.Rounded.ChevronLeft,
+                contentDescription = null,
+                tint = c.muted,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PortraitBookCard(book: Book, onClick: () -> Unit, onPlay: () -> Unit) {
+    val c = KtoobPalette.colors
+    Column(Modifier.width(124.dp)) {
+        Box {
+            BookCover(
+                title = book.title,
+                author = book.author,
+                colorStart = book.colorStart,
+                colorEnd = book.colorEnd,
+                modifier = Modifier.fillMaxWidth().height(186.dp),
+                corner = 18.dp,
+                showMark = true,
+                showTitle = false,
+            )
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(8.dp)
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.88f))
+                    .clickable(onClick = onPlay),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = c.onYellow, modifier = Modifier.size(18.dp))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            book.title,
+            fontFamily = Cairo,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            color = c.text,
+            modifier = Modifier.clickable(onClick = onClick),
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            book.author,
+            fontFamily = Cairo,
+            fontSize = 10.5.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = c.muted,
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(
+            Modifier
+                .clip(CircleShape)
+                .background(c.yellow.copy(alpha = 0.92f))
+                .padding(horizontal = 8.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.Headphones, contentDescription = null, tint = c.onYellow, modifier = Modifier.size(11.dp))
+            Spacer(Modifier.width(4.dp))
+            Text("${book.readingMinutes} دقيقة", fontFamily = Cairo, fontSize = 10.sp, color = c.onYellow)
         }
     }
 }
