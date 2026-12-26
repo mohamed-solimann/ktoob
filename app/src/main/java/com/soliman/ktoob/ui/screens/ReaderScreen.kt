@@ -99,21 +99,13 @@ fun ReaderScreen(
                                 )
                             }
                             Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    book.title,
-                                    fontFamily = Cairo,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 15.sp,
-                                    color = c.text,
-                                )
-                                Text(
-                                    "الملخص الكامل · ${book.readingMinutes} دقيقة",
-                                    fontFamily = Cairo,
-                                    fontSize = 11.sp,
-                                    color = c.muted,
-                                )
-                            }
+                            Text(
+                                "الملخص الكامل · ${book.readingMinutes} دقيقة",
+                                fontFamily = Cairo,
+                                fontSize = 11.sp,
+                                color = c.muted,
+                                modifier = Modifier.weight(1f),
+                            )
                             if (book.hasAudio) {
                                 Box(
                                     Modifier
@@ -144,11 +136,12 @@ fun ReaderScreen(
                             color = c.text,
                         )
                         Text(
-                            book.author,
+                            "بقلم ${book.author}",
                             fontFamily = Cairo,
-                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.5.sp,
                             color = c.muted,
-                            modifier = Modifier.padding(top = 4.dp),
+                            modifier = Modifier.padding(top = 6.dp),
                         )
                         Spacer(Modifier.height(20.dp))
                         Box(Modifier.fillMaxWidth().height(1.dp).background(c.hairline))
