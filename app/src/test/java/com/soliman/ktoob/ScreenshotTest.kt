@@ -11,7 +11,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
@@ -44,7 +46,7 @@ class ScreenshotTest {
 
     private var dark by mutableStateOf(false)
 
-    private fun shot(name: String, bar: Route? = null, content: @Composable () -> Unit) {
+    private fun shot(name: String, bar: Route? = null, after: (() -> Unit)? = null, content: @Composable () -> Unit) {
         dark = false
         composeRule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -62,8 +64,11 @@ class ScreenshotTest {
                 }
             }
         }
+        after?.invoke()
+        composeRule.waitForIdle()
         composeRule.onRoot().captureRoboImage("build/screenshots/${name}_light.png")
         dark = true
+        after?.invoke()
         composeRule.waitForIdle()
         composeRule.onRoot().captureRoboImage("build/screenshots/${name}_dark.png")
     }
@@ -83,6 +88,27 @@ class ScreenshotTest {
     }
 
     @Test
+    fun homeEnd() {
+        val content: @Composable () -> Unit = {
+            HomeScreen(
+                books = books,
+                continueBook = books.first(),
+                continueProgress = 0.42f,
+                selectedCategory = "الكل",
+                onCategory = {},
+                onOpenBook = {},
+                onPlay = {},
+                onSearch = {},
+            )
+        }
+        shot(
+            "01b_home_end",
+            Route.Home,
+            after = { composeRule.onAllNodes(hasScrollToIndexAction())[0].performScrollToIndex(10) },
+        ) { content() }
+    }
+
+    @Test
     fun explore() = shot("02_explore", Route.Explore) {
         ExploreScreen(books = books, query = "", onQuery = {}, category = "الكل", onCategory = {}, onOpenBook = {}, onPlay = {})
     }
@@ -95,7 +121,7 @@ class ScreenshotTest {
     @Test
     fun player() = shot("04_player") {
         PlayerScreen(
-            book = books.first(), isPlaying = true, positionMs = 154_000, durationMs = 612_000, speed = 1.25f,
+            book = books.first(), isPlaying = true, positionMs = 72_000, durationMs = 154_000, speed = 1.25f,
             onPlayPause = {}, onSeek = {}, onSpeed = {}, onSkip = {}, onClose = {}, onDownload = {},
         )
     }

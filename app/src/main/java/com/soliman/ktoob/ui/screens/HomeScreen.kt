@@ -63,7 +63,7 @@ fun HomeScreen(
 
     KtoobBackdrop {
         LazyColumn(
-            contentPadding = PaddingValues(top = 12.dp, bottom = 150.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 190.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {

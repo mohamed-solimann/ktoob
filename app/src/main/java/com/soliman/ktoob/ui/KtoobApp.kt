@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -266,8 +267,18 @@ fun KtoobBottomBar(current: Route, onSelect: (Route) -> Unit, modifier: Modifier
         Triple("مكتبتي", Icons.Rounded.MenuBook, Route.Library),
         Triple("الإعدادات", Icons.Rounded.Settings, Route.Settings),
     )
-    Row(
+    Box(
         modifier = modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, c.bg.copy(alpha = 0.88f), c.bg)
+                )
+            )
+            .padding(top = 26.dp),
+    ) {
+    Row(
+        modifier = Modifier
             .navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .fillMaxWidth()
@@ -312,5 +323,6 @@ fun KtoobBottomBar(current: Route, onSelect: (Route) -> Unit, modifier: Modifier
                 )
             }
         }
+    }
     }
 }

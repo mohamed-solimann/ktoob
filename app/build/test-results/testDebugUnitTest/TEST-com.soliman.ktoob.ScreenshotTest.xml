@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.soliman.ktoob.ScreenshotTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-26T18:31:10" hostname="modal" time="13.79">
+<testsuite name="com.soliman.ktoob.ScreenshotTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-26T18:38:09" hostname="modal" time="16.573">
   <properties/>
-  <testcase name="explore" classname="com.soliman.ktoob.ScreenshotTest" time="10.0"/>
-  <testcase name="player" classname="com.soliman.ktoob.ScreenshotTest" time="1.024"/>
-  <testcase name="book" classname="com.soliman.ktoob.ScreenshotTest" time="0.688"/>
-  <testcase name="home" classname="com.soliman.ktoob.ScreenshotTest" time="0.857"/>
-  <testcase name="library" classname="com.soliman.ktoob.ScreenshotTest" time="0.608"/>
-  <testcase name="settings" classname="com.soliman.ktoob.ScreenshotTest" time="0.609"/>
+  <testcase name="explore" classname="com.soliman.ktoob.ScreenshotTest" time="11.544"/>
+  <testcase name="player" classname="com.soliman.ktoob.ScreenshotTest" time="1.031"/>
+  <testcase name="book" classname="com.soliman.ktoob.ScreenshotTest" time="0.686"/>
+  <testcase name="home" classname="com.soliman.ktoob.ScreenshotTest" time="0.972"/>
+  <testcase name="library" classname="com.soliman.ktoob.ScreenshotTest" time="0.821"/>
+  <testcase name="homeEnd" classname="com.soliman.ktoob.ScreenshotTest" time="0.942"/>
+  <testcase name="settings" classname="com.soliman.ktoob.ScreenshotTest" time="0.575"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
