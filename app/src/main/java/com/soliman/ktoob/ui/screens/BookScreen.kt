@@ -82,6 +82,7 @@ fun BookScreen(
     onOpenBook: (String) -> Unit = {},
     onDownload: () -> Unit = {},
     downloaded: Boolean = false,
+    onRead: () -> Unit = {},
 ) {
     val c = KtoobPalette.colors
     val context = LocalContext.current
@@ -163,10 +164,7 @@ fun BookScreen(
 
             BottomActions(
                 hasAudio = hasAudio,
-                onRead = {
-                    tab = 0
-                    scope.launch { listState.animateScrollToItem(5) }
-                },
+                onRead = onRead,
                 onListen = onPlay,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
@@ -244,10 +242,10 @@ private fun HeroRow(book: Book, tags: List<String>) {
                         fontFamily = Cairo,
                         fontSize = 11.5.sp,
                         color = c.muted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
+                        lineHeight = 16.sp,
                         modifier = Modifier
-                            .clip(CircleShape)
+                            .clip(RoundedCornerShape(14.dp))
                             .background(if (c.isDark) Color(0x14FFFFFF) else Color(0xB3FFFFFF))
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                     )
@@ -635,7 +633,9 @@ private fun BottomActions(
             .fillMaxWidth()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color.Transparent, c.bg.copy(alpha = 0.85f), c.bg, c.bg),
+                    0f to Color.Transparent,
+                    0.22f to c.bg,
+                    1f to c.bg,
                 )
             )
             .navigationBarsPadding()

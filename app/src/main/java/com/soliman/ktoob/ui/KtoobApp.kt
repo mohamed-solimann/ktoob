@@ -62,6 +62,7 @@ import com.soliman.ktoob.ui.screens.ExploreScreen
 import com.soliman.ktoob.ui.screens.HomeScreen
 import com.soliman.ktoob.ui.screens.LibraryScreen
 import com.soliman.ktoob.ui.screens.PlayerScreen
+import com.soliman.ktoob.ui.screens.ReaderScreen
 import com.soliman.ktoob.ui.screens.SettingsScreen
 import com.soliman.ktoob.ui.theme.Cairo
 import com.soliman.ktoob.ui.theme.KtoobPalette
@@ -81,6 +82,7 @@ sealed interface Route {
     data object Settings : Route
     data class Book(val id: String) : Route
     data class Player(val id: String) : Route
+    data class Reader(val id: String) : Route
 }
 
 /** Small holder for the media session connection and its latest state. */
@@ -298,6 +300,20 @@ fun KtoobApp() {
                             }
                         },
                         downloaded = downloaded,
+                        onRead = { open(Route.Reader(book.id)) },
+                    )
+                }
+
+                is Route.Reader -> {
+                    val book = books.firstOrNull { it.id == r.id } ?: books.first()
+                    ReaderScreen(
+                        book = book,
+                        fontScale = fontScale,
+                        onBack = { goBack() },
+                        onListen = {
+                            playBook(context, hub, book)
+                            open(Route.Player(book.id))
+                        },
                     )
                 }
 

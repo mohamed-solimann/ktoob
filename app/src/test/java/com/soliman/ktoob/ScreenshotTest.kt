@@ -35,6 +35,7 @@ import com.soliman.ktoob.ui.screens.ExploreScreen
 import com.soliman.ktoob.ui.screens.HomeScreen
 import com.soliman.ktoob.ui.screens.LibraryScreen
 import com.soliman.ktoob.ui.screens.PlayerScreen
+import com.soliman.ktoob.ui.screens.ReaderScreen
 import com.soliman.ktoob.ui.screens.SettingsScreen
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -346,5 +347,32 @@ class ScreenshotTest {
         composeRule.waitForIdle()
         composeRule.onRoot().captureRoboImage("build/screenshots/12_home_pressed_continue_light.png")
         composeRule.onRoot().performTouchInput { up() }
+    }
+
+    @Test
+    fun reader() = shot("07_reader") {
+        ReaderScreen(book = books.first(), fontScale = 1f, onBack = {}, onListen = {})
+    }
+
+    @Test
+    fun bookEnd() {
+        dark = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = dark) {
+                    BookScreen(
+                        book = books.first(), saved = true, fontScale = 1f, onBack = {}, onToggleSave = {},
+                        onPlay = {}, onProgress = {}, allBooks = books, onOpenBook = {}, downloaded = false,
+                        onRead = {},
+                    )
+                }
+            }
+        }
+        composeRule.onAllNodes(hasScrollToIndexAction())[0].performScrollToIndex(8)
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/03c_book_end_light.png")
+        dark = true
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/03c_book_end_dark.png")
     }
 }
