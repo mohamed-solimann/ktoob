@@ -32,6 +32,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.combinedClickable
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.soliman.ktoob.data.Book
 import com.soliman.ktoob.data.Highlight
+import androidx.compose.ui.platform.testTag
 import com.soliman.ktoob.ui.components.HighlightableText
 import com.soliman.ktoob.ui.components.HairlineProgress
 import com.soliman.ktoob.ui.components.KtoobBackdrop
@@ -93,6 +96,38 @@ fun ReaderScreen(
 
     KtoobBackdrop {
         Box(Modifier.fillMaxSize()) {
+            val markTarget = target
+            if (markTarget != null) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color(0x66000000))
+                        .pointerInput(Unit) {
+                            detectTapGestures { target = null }
+                        },
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    HighlightSheet(
+                        color = draftColor,
+                        note = draftNote,
+                        exists = markTarget.existing != null,
+                        onColor = { draftColor = it },
+                        onNote = { draftNote = it },
+                        onSave = {
+                            onSaveHighlight(
+                                markTarget.section, markTarget.paragraph, markTarget.start, markTarget.end,
+                                draftColor, draftNote.trim().ifBlank { null },
+                            )
+                            target = null
+                        },
+                        onRemove = {
+                            onRemoveHighlight(markTarget.section, markTarget.paragraph, markTarget.start, markTarget.end)
+                            target = null
+                        },
+                        onDismiss = { target = null },
+                    )
+                }
+            }
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(bottom = 64.dp),
@@ -246,11 +281,18 @@ fun ReaderScreen(
                                         draftNote = existing?.note ?: ""
                                         target = MarkTarget(sectionIndex, paragraphIndex, -1, -1, existing)
                                     },
-                                    modifier = Modifier.padding(
-                                        top = if (marks.isEmpty()) 0.dp else 8.dp,
-                                        bottom = if (marks.isEmpty()) 14.dp else 8.dp,
-                                    ),
-                                    previewSelection = if (sectionIndex == 0 && paragraphIndex == 0) previewSelection else null,
+                                    modifier = Modifier
+                                        .testTag("para-$sectionIndex-$paragraphIndex")
+                                        .padding(
+                                            top = if (marks.isEmpty()) 0.dp else 8.dp,
+                                            bottom = if (marks.isEmpty()) 14.dp else 8.dp,
+                                        ),
+                                    previewSelection = target
+                                        ?.takeIf {
+                                            it.section == sectionIndex && it.paragraph == paragraphIndex && it.start >= 0
+                                        }
+                                        ?.let { it.start until it.end }
+                                        ?: if (sectionIndex == 0 && paragraphIndex == 0) previewSelection else null,
                                 )
                                 marks.filter { it.note != null }.forEach { mark ->
                                     Text(
@@ -320,8 +362,7 @@ private fun HighlightSheet(
     onDismiss: () -> Unit,
 ) {
     val c = KtoobPalette.colors
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Column(
+    Column(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(26.dp))
@@ -394,7 +435,6 @@ private fun HighlightSheet(
                 }
             }
         }
-    }
 }
 
 /** The passage being marked: section and paragraph, plus the character range. */

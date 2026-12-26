@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.ui.geometry.Offset
 import com.soliman.ktoob.data.Highlight
 import com.soliman.ktoob.data.SampleLibrary
 import com.soliman.ktoob.data.parseLibraryJson
@@ -338,6 +339,72 @@ class ScreenshotTest {
             onListen = {},
             previewSelection = 10..70,
         )
+    }
+
+    @Test
+    fun readerGestureDragOpensSheet() {
+        // Real pointer sequence: hold past the long-press timeout, drag across the
+        // paragraph, lift. The state is captured AFTER the lift, which is the case
+        // that failed on his phone.
+        dark = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    ReaderScreen(book = books.first(), fontScale = 1f, onBack = {}, onListen = {})
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val node = composeRule.onNodeWithTag("para-0-0")
+        node.performTouchInput { down(centerLeft + Offset(60f, 0f)) }
+        composeRule.mainClock.advanceTimeBy(900)
+        node.performTouchInput { moveBy(Offset(180f, 0f)) }
+        composeRule.mainClock.advanceTimeBy(80)
+        node.performTouchInput { up() }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/07h_reader_after_lift.png")
+        // The sheet must be open, and a colour choice must exist.
+        composeRule.onNodeWithText("تظليل النص").assertExists()
+    }
+
+    @Test
+    fun readerGesturePlainHold() {
+        dark = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    ReaderScreen(book = books.first(), fontScale = 1f, onBack = {}, onListen = {})
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val node2 = composeRule.onNodeWithTag("para-0-1")
+        node2.performTouchInput { down(center) }
+        composeRule.mainClock.advanceTimeBy(900)
+        node2.performTouchInput { up() }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/07i_reader_hold_after_lift.png")
+        composeRule.onNodeWithText("تظليل النص").assertExists()
+    }
+
+    @Test
+    fun readerTapDoesNothing() {
+        dark = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    ReaderScreen(book = books.first(), fontScale = 1f, onBack = {}, onListen = {})
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("para-0-0").performTouchInput {
+            down(center)
+            advanceEventTime(40)
+            up()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("تظليل النص").assertDoesNotExist()
     }
 
     @Test

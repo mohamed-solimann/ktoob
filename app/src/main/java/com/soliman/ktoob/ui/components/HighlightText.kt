@@ -81,29 +81,46 @@ fun HighlightableText(
                 .pointerInput(text, layout) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
+                        // A scroll that starts before the long press wins here: the
+                        // helper returns null and we leave the page alone.
                         val longPress = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+                        longPress.consume()
                         val anchor = layout.getOffsetForPosition(longPress.position)
                         var current = anchor
                         var moved = false
                         dragging = anchor..anchor
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) break
-                            val offset = layout.getOffsetForPosition(change.position)
-                            if (offset != current) {
-                                current = offset
-                                moved = true
-                                dragging = minOf(anchor, current)..maxOf(anchor, current)
+                        var committed = false
+                        fun commit() {
+                            if (committed) return
+                            committed = true
+                            val picked = dragging
+                            dragging = null
+                            if (picked == null) return
+                            if (!moved || picked.first == picked.last) {
+                                onParagraphSelected()
+                            } else {
+                                onRangeSelected(picked.first, picked.last + 1)
                             }
-                            change.consume()
                         }
-                        val picked = dragging
-                        dragging = null
-                        if (!moved || picked == null || picked.first == picked.last) {
-                            onParagraphSelected()
-                        } else {
-                            onRangeSelected(picked.first, picked.last + 1)
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                val offset = layout.getOffsetForPosition(change.position)
+                                if (offset != current) {
+                                    current = offset
+                                    moved = true
+                                    dragging = minOf(anchor, current)..maxOf(anchor, current)
+                                }
+                                // Consume so the scroll container cannot take the
+                                // gesture away after the long press has started.
+                                change.consume()
+                                if (!change.pressed) break
+                            }
+                        } finally {
+                            // Runs on lift and also if the gesture is cancelled, so a
+                            // selection is never lost between finger and sheet.
+                            commit()
                         }
                     }
                 },
