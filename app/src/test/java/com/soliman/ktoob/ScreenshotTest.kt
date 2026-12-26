@@ -255,6 +255,24 @@ class ScreenshotTest {
     }
 
     @Test
+    fun booksExpanded() {
+        books.forEach { b -> println("LIB ${b.id}: words=${b.words} minutes=${b.readingMinutes} sections=${b.sections.size}") }
+        listOf("cant-hurt-me", "atomic-habits", "deep-work", "mindset", "rich-dad", "subtle-art", "power-of-now").forEach { id ->
+            val b = books.first { it.id == id }
+            println("EXPANDED ${b.id}: words=${b.words} minutes=${b.readingMinutes} sections=${b.sections.size}")
+            org.junit.Assert.assertTrue("${b.id} under 1000 words: ${b.words}", b.words >= 1000)
+            org.junit.Assert.assertTrue("${b.id} over 2000 words: ${b.words}", b.words <= 2000)
+        }
+        shot("03d_book_atomic") {
+            BookScreen(
+                book = books.first { it.id == "atomic-habits" }, saved = false, fontScale = 1f,
+                onBack = {}, onToggleSave = {}, onPlay = {}, onProgress = {},
+                allBooks = books, onOpenBook = {}, downloaded = false,
+            )
+        }
+    }
+
+    @Test
     fun player() = shot("04_player") {
         PlayerScreen(
             book = books.first(), isPlaying = true, positionMs = 72_000, durationMs = 154_000, speed = 1.25f,
