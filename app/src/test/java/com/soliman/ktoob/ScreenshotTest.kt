@@ -15,6 +15,8 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -405,6 +407,78 @@ class ScreenshotTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("تظليل النص").assertDoesNotExist()
+    }
+
+    @Test
+    fun readerSheetLight() {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    ReaderScreen(book = books.first(), fontScale = 1f, onBack = {}, onListen = {})
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val node = composeRule.onNodeWithTag("para-0-0")
+        node.performTouchInput { down(centerLeft + Offset(60f, 0f)) }
+        composeRule.mainClock.advanceTimeBy(900)
+        node.performTouchInput { moveBy(Offset(180f, 0f)) }
+        composeRule.mainClock.advanceTimeBy(80)
+        node.performTouchInput { up() }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/07j_sheet_light.png")
+    }
+
+    @Test
+    fun readerSheetDark() {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = true) {
+                    ReaderScreen(book = books.first(), fontScale = 1f, onBack = {}, onListen = {})
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val node = composeRule.onNodeWithTag("para-0-1")
+        node.performTouchInput { down(center) }
+        composeRule.mainClock.advanceTimeBy(900)
+        node.performTouchInput { up() }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/07k_sheet_dark.png")
+    }
+
+    @Test
+    fun readerSavedAfterSheet() {
+        val marks = androidx.compose.runtime.mutableStateListOf<Highlight>()
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    ReaderScreen(
+                        book = books.first(),
+                        fontScale = 1f,
+                        onBack = {},
+                        onListen = {},
+                        highlights = marks,
+                        onSaveHighlight = { section, paragraph, start, end, color, note ->
+                            marks.add(Highlight(section, paragraph, color, note, start = start, end = end))
+                        },
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val node = composeRule.onNodeWithTag("para-0-0")
+        node.performTouchInput { down(centerLeft + Offset(60f, 0f)) }
+        composeRule.mainClock.advanceTimeBy(900)
+        node.performTouchInput { moveBy(Offset(180f, 0f)) }
+        composeRule.mainClock.advanceTimeBy(80)
+        node.performTouchInput { up() }
+        composeRule.waitForIdle()
+        composeRule.onNode(hasSetTextAction()).performTextInput("أهم فكرة في الفصل")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("حفظ").performClick()
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/07l_saved_after_sheet.png")
     }
 
     @Test

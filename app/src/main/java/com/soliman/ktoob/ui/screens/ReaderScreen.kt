@@ -33,6 +33,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -101,7 +102,8 @@ fun ReaderScreen(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .background(Color(0x66000000))
+                        .zIndex(2f)
+                        .background(if (c.isDark) Color(0xB3000000) else Color(0x73000000))
                         .pointerInput(Unit) {
                             detectTapGestures { target = null }
                         },
@@ -365,10 +367,11 @@ private fun HighlightSheet(
     Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
+                .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
                 .background(if (c.isDark) Color(0xFF1C1C20) else Color(0xFFFFFDF7))
-                .border(1.dp, c.glassBorder, RoundedCornerShape(26.dp))
-                .padding(18.dp),
+                .border(1.dp, c.glassBorder, RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
+                .navigationBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 20.dp),
         ) {
             Text(
                 "تظليل النص",
