@@ -48,10 +48,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import com.soliman.ktoob.data.Book
+import com.soliman.ktoob.data.RemoteBookRepository
 import com.soliman.ktoob.data.SampleLibrary
 import com.soliman.ktoob.playback.KtoobPlaybackService
 import com.soliman.ktoob.ui.screens.BookScreen
@@ -122,10 +124,29 @@ fun rememberPlayerHub(): PlayerHub {
 fun playBook(context: Context, hub: PlayerHub, book: Book) {
     hub.currentBookId = book.id
     val controller = hub.controller ?: return
-    val asset = book.audioAsset ?: return
-    val resId = context.resources.getIdentifier(asset, "raw", context.packageName)
-    if (resId == 0) return
-    controller.setMediaItem(MediaItem.fromUri("android.resource://${context.packageName}/$resId"))
+    val items = ArrayList<MediaItem>()
+    book.audioUrls.forEachIndexed { index, url ->
+        val title = book.audioTitles.getOrNull(index) ?: book.title
+        items.add(
+            MediaItem.Builder()
+                .setUri(url)
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(title)
+                        .setArtist(book.author)
+                        .setAlbumTitle(book.title)
+                        .build()
+                )
+                .build()
+        )
+    }
+    if (items.isEmpty()) {
+        val asset = book.audioAsset ?: return
+        val resId = context.resources.getIdentifier(asset, "raw", context.packageName)
+        if (resId == 0) return
+        items.add(MediaItem.fromUri("android.resource://${context.packageName}/$resId"))
+    }
+    controller.setMediaItems(items)
     controller.prepare()
     controller.play()
 }
@@ -133,7 +154,12 @@ fun playBook(context: Context, hub: PlayerHub, book: Book) {
 @Composable
 fun KtoobApp() {
     val context = LocalContext.current
-    val books = SampleLibrary.books
+    val repository = remember { RemoteBookRepository(context) }
+    var books by remember { mutableStateOf(SampleLibrary.books) }
+    LaunchedEffect(Unit) {
+        repository.cached()?.let { books = it }
+        repository.fetch()?.let { books = it }
+    }
     var route by remember { mutableStateOf<Route>(Route.Home) }
     var themeMode by remember { mutableStateOf("تلقائي") }
     var fontScale by remember { mutableStateOf(1f) }

@@ -171,6 +171,7 @@ fun LibraryScreen(
                             author = book.author,
                             colorStart = book.colorStart,
                             colorEnd = book.colorEnd,
+                            coverUrl = book.coverUrl,
                             modifier = Modifier.width(68.dp).height(86.dp),
                             corner = 14.dp,
                             compact = true,

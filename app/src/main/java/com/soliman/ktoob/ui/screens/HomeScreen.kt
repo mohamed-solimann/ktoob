@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -38,7 +39,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -129,6 +132,7 @@ fun HomeScreen(
                                 author = continueBook.author,
                                 colorStart = continueBook.colorStart,
                                 colorEnd = continueBook.colorEnd,
+                                coverUrl = continueBook.coverUrl,
                                 modifier = Modifier.width(68.dp).height(86.dp),
                                 corner = 14.dp,
                                 compact = true,
@@ -195,8 +199,8 @@ fun HomeScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(books.map { it.author }.distinct()) { author ->
-                        AuthorAvatar(author, onClick = onSearch)
+                    items(books.map { it.author to it.authorPhotoUrl }.distinct()) { (author, photo) ->
+                        AuthorAvatar(author, photo, onClick = onSearch)
                     }
                 }
             }
@@ -259,6 +263,7 @@ private fun FeaturedCard(book: Book, onClick: () -> Unit, onPlay: () -> Unit) {
                 author = book.author,
                 colorStart = book.colorStart,
                 colorEnd = book.colorEnd,
+                coverUrl = book.coverUrl,
                 modifier = Modifier.fillMaxWidth().height(230.dp),
                 corner = 22.dp,
                 showMark = false,
@@ -313,6 +318,7 @@ fun BookRow(book: Book, onClick: () -> Unit, onPlay: () -> Unit) {
                 author = book.author,
                 colorStart = book.colorStart,
                 colorEnd = book.colorEnd,
+                coverUrl = book.coverUrl,
                 modifier = Modifier.width(68.dp).height(90.dp),
                 corner = 14.dp,
                 compact = true,
@@ -377,6 +383,7 @@ private fun PortraitBookCard(book: Book, onClick: () -> Unit, onPlay: () -> Unit
                 author = book.author,
                 colorStart = book.colorStart,
                 colorEnd = book.colorEnd,
+                coverUrl = book.coverUrl,
                 modifier = Modifier.fillMaxWidth().height(186.dp),
                 corner = 18.dp,
                 showMark = false,
@@ -432,7 +439,7 @@ private fun PortraitBookCard(book: Book, onClick: () -> Unit, onPlay: () -> Unit
 }
 
 @Composable
-private fun AuthorAvatar(name: String, onClick: () -> Unit) {
+private fun AuthorAvatar(name: String, photoUrl: String?, onClick: () -> Unit) {
     val c = KtoobPalette.colors
     val tints = listOf(0xFFE8C468, 0xFF9BD48C, 0xFF8FB8E0, 0xFFE59BB0, 0xFFB79BE8, 0xFF7FD3C4)
     val tint = Color(tints[kotlin.math.abs(name.hashCode()) % tints.size])
@@ -455,6 +462,14 @@ private fun AuthorAvatar(name: String, onClick: () -> Unit) {
                 fontSize = 30.sp,
                 color = c.text,
             )
+            if (photoUrl != null) {
+                AsyncImage(
+                    model = photoUrl,
+                    contentDescription = name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
         Spacer(Modifier.height(8.dp))
         Text(

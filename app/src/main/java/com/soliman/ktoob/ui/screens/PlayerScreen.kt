@@ -100,6 +100,7 @@ fun PlayerScreen(
                 author = book.author,
                 colorStart = book.colorStart,
                 colorEnd = book.colorEnd,
+                coverUrl = book.coverUrl,
                 modifier = Modifier.width(215.dp).height(275.dp),
                 corner = 26.dp,
             )
@@ -163,7 +164,7 @@ fun PlayerScreen(
                     Text("التسجيل بصوت صاحب التطبيق", fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = c.text)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        if (book.audioAsset == null && durationMs == 0L)
+                        if (!book.hasAudio && durationMs == 0L)
                             "التسجيل هيظهر هنا أول ما ترفعه من لوحة التحكم. لحد ما يترفع، تقدر تقرا الملخص كامل من صفحة الكتاب."
                         else
                             "التسجيل متاح أوفلاين بعد التنزيل.",

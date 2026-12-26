@@ -29,12 +29,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.soliman.ktoob.ui.theme.Amiri
 import com.soliman.ktoob.ui.theme.Cairo
 import com.soliman.ktoob.ui.theme.KtoobPalette
@@ -214,6 +216,7 @@ fun BookCover(
     compact: Boolean = false,
     showMark: Boolean = true,
     showTitle: Boolean = true,
+    coverUrl: String? = null,
 ) {
     val shape = RoundedCornerShape(corner)
     Box(
@@ -281,6 +284,14 @@ fun BookCover(
                     )
                 }
             }
+        }
+        if (coverUrl != null) {
+            AsyncImage(
+                model = coverUrl,
+                contentDescription = title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }

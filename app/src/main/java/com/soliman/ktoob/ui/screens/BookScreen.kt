@@ -80,6 +80,7 @@ fun BookScreen(
                         author = book.author,
                         colorStart = book.colorStart,
                         colorEnd = book.colorEnd,
+                        coverUrl = book.coverUrl,
                         modifier = Modifier.fillMaxWidth().height(300.dp),
                         corner = 0.dp,
                         showMark = false,

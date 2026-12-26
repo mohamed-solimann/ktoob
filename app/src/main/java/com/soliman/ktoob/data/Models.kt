@@ -9,8 +9,9 @@ data class SummarySection(
 /**
  * One book summary.
  *
- * [audioAsset] is the name of a file in res/raw (for example "cant_hurt_me").
- * When it is null the summary has no recording yet: the app shows the reading
+ * [audioAsset] is the name of a file in res/raw (for example "cant_hurt_me") and
+ * [audioUrls] are recordings hosted on Cloudinary, uploaded from the dashboard.
+ * When both are empty the summary has no recording yet: the app shows the reading
  * experience and the player shows a quiet "no recording" state.
  */
 data class Book(
@@ -26,7 +27,18 @@ data class Book(
     val audioAsset: String? = null,
     val audioDurationMs: Long = 0L,
     val featured: Boolean = false,
+    /** Cover artwork uploaded from the dashboard; null means the app draws its own plate. */
+    val coverUrl: String? = null,
+    /** Author portrait uploaded from the dashboard; null means the initial letter avatar. */
+    val authorPhotoUrl: String? = null,
+    /** Recordings uploaded from the dashboard, one per section that has one. */
+    val audioUrls: List<String> = emptyList(),
+    /** Headings for [audioUrls], in the same order. */
+    val audioTitles: List<String> = emptyList(),
 ) {
+    val hasAudio: Boolean
+        get() = audioUrls.isNotEmpty() || audioAsset != null
+
     val words: Int
         get() = sections.sumOf { s -> s.paragraphs.sumOf { it.split(" ").size } }
 

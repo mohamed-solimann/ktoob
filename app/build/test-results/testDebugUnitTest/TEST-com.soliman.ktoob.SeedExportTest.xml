@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.soliman.ktoob.SeedExportTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-26T19:54:02" hostname="modal" time="0.153">
+  <properties/>
+  <testcase name="exportSeed" classname="com.soliman.ktoob.SeedExportTest" time="0.153"/>
+  <system-out><![CDATA[seed written: /home/sandbox/ktoob/app/build/seed-library.json (15 books, 2434 words)
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
