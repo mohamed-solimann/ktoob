@@ -72,11 +72,11 @@ fun PlayerScreen(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(520.dp)
-                .blur(120.dp)
+                .height(760.dp)
                 .background(
                     Brush.radialGradient(
-                        listOf(Color(book.colorEnd).copy(alpha = 0.45f), Color.Transparent)
+                        listOf(Color(book.colorEnd).copy(alpha = 0.45f), Color.Transparent),
+                        radius = 1200f,
                     )
                 )
         )

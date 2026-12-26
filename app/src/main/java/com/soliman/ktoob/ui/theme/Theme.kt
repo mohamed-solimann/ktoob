@@ -39,6 +39,8 @@ data class KtoobColors(
     val onYellow: Color,
     val glassTop: Color,
     val glassBottom: Color,
+    val cardTop: Color,
+    val cardBottom: Color,
     val glassBorder: Color,
     val hairline: Color,
     val glowA: Color,
@@ -55,10 +57,12 @@ val LightKtoob = KtoobColors(
     onYellow = Color(0xFF1B1505),
     glassTop = Color(0xE6FFFFFF),
     glassBottom = Color(0x8CFFFFFF),
+    cardTop = Color(0xFFFFFFFF),
+    cardBottom = Color(0xFFFAF5E9),
     glassBorder = Color(0xB3FFFFFF),
     hairline = Color(0x14000000),
-    glowA = Color(0x66FFC531),
-    glowB = Color(0x33FFE7A3),
+    glowA = Color(0x2BFFC531),
+    glowB = Color(0x16FFE7A3),
     isDark = false,
 )
 
@@ -71,10 +75,12 @@ val DarkKtoob = KtoobColors(
     onYellow = Color(0xFF181300),
     glassTop = Color(0x1FFFFFFF),
     glassBottom = Color(0x0AFFFFFF),
+    cardTop = Color(0xFF1B1B21),
+    cardBottom = Color(0xFF101015),
     glassBorder = Color(0x2BFFFFFF),
     hairline = Color(0x1FFFFFFF),
-    glowA = Color(0x3DFFC531),
-    glowB = Color(0x1A6B4E00),
+    glowA = Color(0x2EFFC531),
+    glowB = Color(0x146B4E00),
     isDark = true,
 )
 

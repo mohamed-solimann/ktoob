@@ -27,8 +27,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -51,28 +54,29 @@ fun KtoobBackdrop(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val c = KtoobPalette.colors
-    Box(modifier = modifier.fillMaxSize().background(c.bg)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(430.dp)
-                .blur(90.dp)
-                .background(
+    // Painted in one pass: two radial washes, no blur layer and no edge to clip.
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(c.bg)
+            .drawBehind {
+                drawRect(
                     Brush.radialGradient(
                         listOf(c.glowA, Color.Transparent),
+                        center = Offset(size.width * 0.5f, 0f),
+                        radius = size.width * 1.45f,
                     )
                 )
-        )
-        Box(
-            Modifier
-                .padding(top = 380.dp)
-                .fillMaxWidth()
-                .height(320.dp)
-                .blur(110.dp)
-                .background(Brush.radialGradient(listOf(c.glowB, Color.Transparent)))
-        )
-        content()
-    }
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(c.glowB, Color.Transparent),
+                        center = Offset(size.width * 0.18f, size.height * 0.32f),
+                        radius = size.width * 1.1f,
+                    )
+                )
+            },
+        content = content,
+    )
 }
 
 /** Clickable with no ripple and no state layer: the surface itself is the feedback. */
@@ -98,20 +102,20 @@ fun GlassCard(
 ) {
     val c = KtoobPalette.colors
     val shape = RoundedCornerShape(corner)
-    val fill = tint ?: Color.Transparent
+    // One surface, painted once: no elevation layer, no second background, nothing
+    // translucent behind the text. Every card in the app goes through here.
     Column(
         modifier = modifier
-            .shadow(if (c.isDark) 6.dp else 18.dp, shape, clip = false)
             .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        if (c.isDark) c.glassTop else c.glassTop,
-                        c.glassBottom,
-                    )
+            .drawBehind {
+                val r = CornerRadius(corner.toPx(), corner.toPx())
+                drawRoundRect(
+                    brush = Brush.verticalGradient(listOf(c.cardTop, c.cardBottom)),
+                    size = size,
+                    cornerRadius = r,
                 )
-            )
-            .background(fill)
+                if (tint != null) drawRoundRect(color = tint, size = size, cornerRadius = r)
+            }
             .border(1.dp, Brush.verticalGradient(listOf(c.glassBorder, Color.Transparent)), shape)
             .then(if (onClick != null) Modifier.tapSurface(onClick) else Modifier)
             .padding(padding),
@@ -234,7 +238,6 @@ fun BookCover(
     val shape = RoundedCornerShape(corner)
     Box(
         modifier = modifier
-            .shadow(if (KtoobPalette.colors.isDark) 4.dp else 14.dp, shape)
             .clip(shape)
             .background(
                 Brush.linearGradient(
