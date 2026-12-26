@@ -3,6 +3,7 @@ package com.soliman.ktoob.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -73,6 +75,17 @@ fun KtoobBackdrop(
     }
 }
 
+/** Clickable with no ripple and no state layer: the surface itself is the feedback. */
+@Composable
+fun Modifier.tapSurface(onClick: () -> Unit): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    return this.clickable(
+        interactionSource = interaction,
+        indication = null,
+        onClick = onClick,
+    )
+}
+
 /** The core frosted surface: layered translucency, a light top edge, soft shadow. */
 @Composable
 fun GlassCard(
@@ -100,7 +113,7 @@ fun GlassCard(
             )
             .background(fill)
             .border(1.dp, Brush.verticalGradient(listOf(c.glassBorder, Color.Transparent)), shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.tapSurface(onClick) else Modifier)
             .padding(padding),
         content = content,
     )

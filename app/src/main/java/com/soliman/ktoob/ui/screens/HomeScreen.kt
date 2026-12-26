@@ -58,6 +58,7 @@ import com.soliman.ktoob.ui.components.GlassPill
 import com.soliman.ktoob.ui.components.HairlineProgress
 import com.soliman.ktoob.ui.components.KtoobBackdrop
 import com.soliman.ktoob.ui.components.SectionHeader
+import com.soliman.ktoob.ui.components.tapSurface
 import com.soliman.ktoob.ui.theme.Amiri
 import com.soliman.ktoob.ui.theme.Cairo
 import com.soliman.ktoob.ui.theme.KtoobPalette
@@ -381,7 +382,7 @@ private fun CategorySectionHeader(title: String, onClick: () -> Unit) {
 @Composable
 private fun PortraitBookCard(book: Book, onClick: () -> Unit, onPlay: () -> Unit) {
     val c = KtoobPalette.colors
-    Column(Modifier.width(124.dp).clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick)) {
+    Column(Modifier.width(124.dp).clip(RoundedCornerShape(18.dp)).tapSurface(onClick)) {
         Box {
             BookCover(
                 title = book.title,
@@ -449,7 +450,7 @@ private fun AuthorAvatar(name: String, photoUrl: String?, onClick: () -> Unit) {
     val tints = listOf(0xFFE8C468, 0xFF9BD48C, 0xFF8FB8E0, 0xFFE59BB0, 0xFFB79BE8, 0xFF7FD3C4)
     val tint = Color(tints[kotlin.math.abs(name.hashCode()) % tints.size])
     Column(
-        Modifier.width(84.dp).clickable(onClick = onClick),
+        Modifier.width(84.dp).tapSurface(onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(

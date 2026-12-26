@@ -12,9 +12,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.down
+import androidx.compose.ui.test.up
+import androidx.compose.ui.test.center
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.LayoutDirection
@@ -29,7 +34,12 @@ import com.soliman.ktoob.ui.screens.HomeScreen
 import com.soliman.ktoob.ui.screens.LibraryScreen
 import com.soliman.ktoob.ui.screens.PlayerScreen
 import com.soliman.ktoob.ui.screens.SettingsScreen
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import com.soliman.ktoob.ui.KtoobBottomBar
+import com.soliman.ktoob.ui.components.GlassCard
 import com.soliman.ktoob.ui.Route
 import com.soliman.ktoob.ui.theme.KtoobTheme
 import org.junit.Rule
@@ -243,5 +253,32 @@ class ScreenshotTest {
         composeRule.waitForIdle()
         org.junit.Assert.assertEquals("cant-hurt-me", opened)
         org.junit.Assert.assertNull(played)
+    }
+
+    @Test
+    fun pressedCardPaintsNothing() {
+        var clicks = 0
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    Box(Modifier.fillMaxSize()) {
+                        androidx.compose.foundation.layout.Column {
+                            GlassCard(
+                                modifier = Modifier.fillMaxWidth().padding(40.dp).testTag("card"),
+                                onClick = { clicks++ },
+                            ) {
+                                Text("بطاقة")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithTag("card").performTouchInput { down(center) }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/11_pressed_light.png")
+        composeRule.onNodeWithTag("card").performTouchInput { up() }
+        composeRule.waitForIdle()
+        org.junit.Assert.assertEquals(1, clicks)
     }
 }
