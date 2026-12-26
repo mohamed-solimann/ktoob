@@ -12,7 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -214,5 +217,31 @@ class ScreenshotTest {
                 onSearch = {},
             )
         }
+    }
+
+    @Test
+    fun portraitCoverOpensBook() {
+        var opened: String? = null
+        var played: String? = null
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    HomeScreen(
+                        books = books,
+                        continueBook = books.first(),
+                        continueProgress = 0.3f,
+                        selectedCategory = "الكل",
+                        onCategory = {},
+                        onOpenBook = { opened = it },
+                        onPlay = { played = it },
+                        onSearch = {},
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag("cover-cant-hurt-me", useUnmergedTree = true).performClick()
+        composeRule.waitForIdle()
+        org.junit.Assert.assertEquals("cant-hurt-me", opened)
+        org.junit.Assert.assertNull(played)
     }
 }

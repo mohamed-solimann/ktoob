@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -50,6 +52,7 @@ fun ExploreScreen(
     onCategory: (String) -> Unit,
     onOpenBook: (String) -> Unit,
     onPlay: (String) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val c = KtoobPalette.colors
     val filtered = books.filter { b ->
@@ -59,6 +62,7 @@ fun ExploreScreen(
 
     KtoobBackdrop {
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(top = 18.dp, bottom = 150.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -131,10 +135,12 @@ fun LibraryScreen(
     savedIds: Set<String>,
     progress: Map<String, Float>,
     onOpenBook: (String) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val c = KtoobPalette.colors
     KtoobBackdrop {
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(top = 18.dp, bottom = 150.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {

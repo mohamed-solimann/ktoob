@@ -160,7 +160,18 @@ fun KtoobApp() {
         repository.cached()?.let { books = it }
         repository.fetch()?.let { books = it }
     }
-    var route by remember { mutableStateOf<Route>(Route.Home) }
+    val stack = remember { mutableStateListOf<Route>(Route.Home) }
+    val current = stack.last()
+    val open: (Route) -> Unit = { next -> if (stack.last() != next) stack.add(next) }
+    val switchTab: (Route) -> Unit = { next ->
+        stack.clear()
+        stack.add(next)
+    }
+    val goBack: () -> Unit = { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    val homeListState = remember { androidx.compose.foundation.lazy.LazyListState() }
+    val exploreListState = remember { androidx.compose.foundation.lazy.LazyListState() }
+    val libraryListState = remember { androidx.compose.foundation.lazy.LazyListState() }
+    androidx.activity.compose.BackHandler(enabled = stack.size > 1) { goBack() }
     var themeMode by remember { mutableStateOf("تلقائي") }
     var fontScale by remember { mutableStateOf(1f) }
     val savedIds = remember { mutableStateListOf("cant-hurt-me", "atomic-habits") }
@@ -177,19 +188,20 @@ fun KtoobApp() {
 
     KtoobTheme(darkTheme = dark) {
         Box(Modifier.fillMaxSize().background(KtoobPalette.colors.bg).statusBarsPadding()) {
-            when (val r = route) {
+            when (val r = current) {
                 is Route.Home -> HomeScreen(
                     books = books,
                     continueBook = books.firstOrNull { progress.containsKey(it.id) } ?: books.firstOrNull(),
                     continueProgress = progress[books.firstOrNull()?.id] ?: 0.35f,
                     selectedCategory = category,
-                    onCategory = { category = it; route = Route.Explore },
-                    onOpenBook = { route = Route.Book(it) },
+                    onCategory = { category = it; switchTab(Route.Explore) },
+                    onOpenBook = { open(Route.Book(it)) },
                     onPlay = { id ->
                         books.firstOrNull { it.id == id }?.let { playBook(context, hub, it) }
-                        route = Route.Player(id)
+                        open(Route.Player(id))
                     },
-                    onSearch = { route = Route.Explore },
+                    onSearch = { switchTab(Route.Explore) },
+                    listState = homeListState,
                 )
 
                 is Route.Explore -> ExploreScreen(
@@ -198,18 +210,20 @@ fun KtoobApp() {
                     onQuery = { query = it },
                     category = category,
                     onCategory = { category = it },
-                    onOpenBook = { route = Route.Book(it) },
+                    onOpenBook = { open(Route.Book(it)) },
                     onPlay = { id ->
                         books.firstOrNull { it.id == id }?.let { playBook(context, hub, it) }
-                        route = Route.Player(id)
+                        open(Route.Player(id))
                     },
+                    listState = exploreListState,
                 )
 
                 is Route.Library -> LibraryScreen(
                     books = books,
                     savedIds = savedIds.toSet(),
                     progress = progress,
-                    onOpenBook = { route = Route.Book(it) },
+                    onOpenBook = { open(Route.Book(it)) },
+                    listState = libraryListState,
                 )
 
                 is Route.Settings -> SettingsScreen(
@@ -225,13 +239,13 @@ fun KtoobApp() {
                         book = book,
                         saved = savedIds.contains(book.id),
                         fontScale = fontScale,
-                        onBack = { route = Route.Home },
+                        onBack = { goBack() },
                         onToggleSave = {
                             if (savedIds.contains(book.id)) savedIds.remove(book.id) else savedIds.add(book.id)
                         },
                         onPlay = {
                             playBook(context, hub, book)
-                            route = Route.Player(book.id)
+                            open(Route.Player(book.id))
                         },
                         onProgress = { progress[book.id] = it },
                     )
@@ -267,16 +281,16 @@ fun KtoobApp() {
                         onSkip = { delta ->
                             hub.controller?.let { c -> c.seekTo((c.currentPosition + delta).coerceAtLeast(0L)) }
                         },
-                        onClose = { route = Route.Home },
+                        onClose = { goBack() },
                         onDownload = {},
                     )
                 }
             }
 
-            if (route !is Route.Player) {
+            if (current !is Route.Player) {
                 KtoobBottomBar(
-                    current = route,
-                    onSelect = { route = it },
+                    current = current,
+                    onSelect = { switchTab(it) },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
