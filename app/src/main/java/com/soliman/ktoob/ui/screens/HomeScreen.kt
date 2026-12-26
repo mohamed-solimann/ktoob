@@ -360,7 +360,7 @@ private fun PortraitBookCard(book: Book, onClick: () -> Unit, onPlay: () -> Unit
                 colorEnd = book.colorEnd,
                 modifier = Modifier.fillMaxWidth().height(186.dp),
                 corner = 18.dp,
-                showMark = true,
+                showMark = false,
                 showTitle = false,
             )
             Box(
