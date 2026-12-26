@@ -1,0 +1,117 @@
+package com.soliman.ktoob
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.soliman.ktoob.data.SampleLibrary
+import com.soliman.ktoob.ui.screens.BookScreen
+import com.soliman.ktoob.ui.screens.ExploreScreen
+import com.soliman.ktoob.ui.screens.HomeScreen
+import com.soliman.ktoob.ui.screens.LibraryScreen
+import com.soliman.ktoob.ui.screens.PlayerScreen
+import com.soliman.ktoob.ui.screens.SettingsScreen
+import com.soliman.ktoob.ui.KtoobBottomBar
+import com.soliman.ktoob.ui.Route
+import com.soliman.ktoob.ui.theme.KtoobTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = RobolectricDeviceQualifiers.Pixel7)
+class ScreenshotTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val books = SampleLibrary.books
+
+    private var dark by mutableStateOf(false)
+
+    private fun shot(name: String, bar: Route? = null, content: @Composable () -> Unit) {
+        dark = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = dark) {
+                    Box(Modifier.fillMaxSize()) {
+                        content()
+                        if (bar != null) {
+                            KtoobBottomBar(
+                                current = bar,
+                                onSelect = {},
+                                modifier = Modifier.align(Alignment.BottomCenter),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage("build/screenshots/${name}_light.png")
+        dark = true
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("build/screenshots/${name}_dark.png")
+    }
+
+    @Test
+    fun home() = shot("01_home", Route.Home) {
+        HomeScreen(
+            books = books,
+            continueBook = books.first(),
+            continueProgress = 0.42f,
+            selectedCategory = "الكل",
+            onCategory = {},
+            onOpenBook = {},
+            onPlay = {},
+            onSearch = {},
+        )
+    }
+
+    @Test
+    fun explore() = shot("02_explore", Route.Explore) {
+        ExploreScreen(books = books, query = "", onQuery = {}, category = "الكل", onCategory = {}, onOpenBook = {}, onPlay = {})
+    }
+
+    @Test
+    fun book() = shot("03_book") {
+        BookScreen(book = books.first(), saved = true, fontScale = 1f, onBack = {}, onToggleSave = {}, onPlay = {}, onProgress = {})
+    }
+
+    @Test
+    fun player() = shot("04_player") {
+        PlayerScreen(
+            book = books.first(), isPlaying = true, positionMs = 154_000, durationMs = 612_000, speed = 1.25f,
+            onPlayPause = {}, onSeek = {}, onSpeed = {}, onSkip = {}, onClose = {}, onDownload = {},
+        )
+    }
+
+    @Test
+    fun library() = shot("05_library", Route.Library) {
+        LibraryScreen(
+            books = books,
+            savedIds = setOf("cant-hurt-me", "atomic-habits"),
+            progress = mapOf("cant-hurt-me" to 0.42f, "deep-work" to 0.18f),
+            onOpenBook = {},
+        )
+    }
+
+    @Test
+    fun settings() = shot("06_settings", Route.Settings) {
+        SettingsScreen(themeMode = "تلقائي", onThemeMode = {}, fontScale = 1f, onFontScale = {})
+    }
+}

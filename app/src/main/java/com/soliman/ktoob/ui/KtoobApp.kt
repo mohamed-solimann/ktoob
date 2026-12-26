@@ -1,0 +1,316 @@
+package com.soliman.ktoob.ui
+
+import android.content.ComponentName
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.media3.common.MediaItem
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.MoreExecutors
+import com.soliman.ktoob.data.Book
+import com.soliman.ktoob.data.SampleLibrary
+import com.soliman.ktoob.playback.KtoobPlaybackService
+import com.soliman.ktoob.ui.screens.BookScreen
+import com.soliman.ktoob.ui.screens.ExploreScreen
+import com.soliman.ktoob.ui.screens.HomeScreen
+import com.soliman.ktoob.ui.screens.LibraryScreen
+import com.soliman.ktoob.ui.screens.PlayerScreen
+import com.soliman.ktoob.ui.screens.SettingsScreen
+import com.soliman.ktoob.ui.theme.Cairo
+import com.soliman.ktoob.ui.theme.KtoobPalette
+import com.soliman.ktoob.ui.theme.KtoobTheme
+import kotlinx.coroutines.delay
+
+sealed interface Route {
+    data object Home : Route
+    data object Explore : Route
+    data object Library : Route
+    data object Settings : Route
+    data class Book(val id: String) : Route
+    data class Player(val id: String) : Route
+}
+
+/** Small holder for the media session connection and its latest state. */
+class PlayerHub {
+    var controller: MediaController? = null
+    var isPlaying by mutableStateOf(false)
+    var positionMs by mutableStateOf(0L)
+    var durationMs by mutableStateOf(0L)
+    var speed by mutableStateOf(1f)
+    var currentBookId by mutableStateOf<String?>(null)
+}
+
+@Composable
+fun rememberPlayerHub(): PlayerHub {
+    val context = LocalContext.current
+    val hub = remember { PlayerHub() }
+    DisposableEffect(Unit) {
+        val token = SessionToken(context, ComponentName(context, KtoobPlaybackService::class.java))
+        val future = MediaController.Builder(context, token).buildAsync()
+        future.addListener(
+            {
+                hub.controller = try {
+                    future.get()
+                } catch (t: Throwable) {
+                    null
+                }
+            },
+            MoreExecutors.directExecutor(),
+        )
+        onDispose {
+            hub.controller = null
+            MediaController.releaseFuture(future)
+        }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            hub.controller?.let { c ->
+                hub.isPlaying = c.isPlaying
+                hub.positionMs = c.currentPosition.coerceAtLeast(0L)
+                hub.durationMs = c.duration.coerceAtLeast(0L)
+            }
+            delay(500)
+        }
+    }
+    return hub
+}
+
+fun playBook(context: Context, hub: PlayerHub, book: Book) {
+    hub.currentBookId = book.id
+    val controller = hub.controller ?: return
+    val asset = book.audioAsset ?: return
+    val resId = context.resources.getIdentifier(asset, "raw", context.packageName)
+    if (resId == 0) return
+    controller.setMediaItem(MediaItem.fromUri("android.resource://${context.packageName}/$resId"))
+    controller.prepare()
+    controller.play()
+}
+
+@Composable
+fun KtoobApp() {
+    val context = LocalContext.current
+    val books = SampleLibrary.books
+    var route by remember { mutableStateOf<Route>(Route.Home) }
+    var themeMode by remember { mutableStateOf("تلقائي") }
+    var fontScale by remember { mutableStateOf(1f) }
+    val savedIds = remember { mutableStateListOf("cant-hurt-me", "atomic-habits") }
+    val progress = remember { mutableStateMapOf<String, Float>() }
+    var query by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("الكل") }
+    val hub = rememberPlayerHub()
+
+    val dark = when (themeMode) {
+        "فاتح" -> false
+        "غامق" -> true
+        else -> isSystemInDarkTheme()
+    }
+
+    KtoobTheme(darkTheme = dark) {
+        Box(Modifier.fillMaxSize().background(KtoobPalette.colors.bg).statusBarsPadding()) {
+            when (val r = route) {
+                is Route.Home -> HomeScreen(
+                    books = books,
+                    continueBook = books.firstOrNull { progress.containsKey(it.id) } ?: books.firstOrNull(),
+                    continueProgress = progress[books.firstOrNull()?.id] ?: 0.35f,
+                    selectedCategory = category,
+                    onCategory = { category = it; route = Route.Explore },
+                    onOpenBook = { route = Route.Book(it) },
+                    onPlay = { id ->
+                        books.firstOrNull { it.id == id }?.let { playBook(context, hub, it) }
+                        route = Route.Player(id)
+                    },
+                    onSearch = { route = Route.Explore },
+                )
+
+                is Route.Explore -> ExploreScreen(
+                    books = books,
+                    query = query,
+                    onQuery = { query = it },
+                    category = category,
+                    onCategory = { category = it },
+                    onOpenBook = { route = Route.Book(it) },
+                    onPlay = { id ->
+                        books.firstOrNull { it.id == id }?.let { playBook(context, hub, it) }
+                        route = Route.Player(id)
+                    },
+                )
+
+                is Route.Library -> LibraryScreen(
+                    books = books,
+                    savedIds = savedIds.toSet(),
+                    progress = progress,
+                    onOpenBook = { route = Route.Book(it) },
+                )
+
+                is Route.Settings -> SettingsScreen(
+                    themeMode = themeMode,
+                    onThemeMode = { themeMode = it },
+                    fontScale = fontScale,
+                    onFontScale = { fontScale = it },
+                )
+
+                is Route.Book -> {
+                    val book = books.firstOrNull { it.id == r.id } ?: books.first()
+                    BookScreen(
+                        book = book,
+                        saved = savedIds.contains(book.id),
+                        fontScale = fontScale,
+                        onBack = { route = Route.Home },
+                        onToggleSave = {
+                            if (savedIds.contains(book.id)) savedIds.remove(book.id) else savedIds.add(book.id)
+                        },
+                        onPlay = {
+                            playBook(context, hub, book)
+                            route = Route.Player(book.id)
+                        },
+                        onProgress = { progress[book.id] = it },
+                    )
+                }
+
+                is Route.Player -> {
+                    val book = books.firstOrNull { it.id == r.id } ?: books.first()
+                    PlayerScreen(
+                        book = book,
+                        isPlaying = hub.isPlaying,
+                        positionMs = hub.positionMs,
+                        durationMs = hub.durationMs,
+                        speed = hub.speed,
+                        onPlayPause = {
+                            hub.controller?.let { c ->
+                                if (c.isPlaying) c.pause() else c.play()
+                            }
+                        },
+                        onSeek = { frac ->
+                            val d = hub.durationMs
+                            if (d > 0) hub.controller?.seekTo((d * frac).toLong())
+                        },
+                        onSpeed = {
+                            val next = when (hub.speed) {
+                                1f -> 1.25f
+                                1.25f -> 1.5f
+                                1.5f -> 2f
+                                else -> 1f
+                            }
+                            hub.speed = next
+                            hub.controller?.setPlaybackSpeed(next)
+                        },
+                        onSkip = { delta ->
+                            hub.controller?.let { c -> c.seekTo((c.currentPosition + delta).coerceAtLeast(0L)) }
+                        },
+                        onClose = { route = Route.Home },
+                        onDownload = {},
+                    )
+                }
+            }
+
+            if (route !is Route.Player) {
+                KtoobBottomBar(
+                    current = route,
+                    onSelect = { route = it },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun KtoobBottomBar(current: Route, onSelect: (Route) -> Unit, modifier: Modifier = Modifier) {
+    val c = KtoobPalette.colors
+    val items = listOf(
+        Triple("الرئيسية", Icons.Rounded.Home, Route.Home),
+        Triple("استكشف", Icons.Rounded.Search, Route.Explore),
+        Triple("مكتبتي", Icons.Rounded.MenuBook, Route.Library),
+        Triple("الإعدادات", Icons.Rounded.Settings, Route.Settings),
+    )
+    Row(
+        modifier = modifier
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(if (c.isDark) Color(0xFA16161A) else Color(0xFAFFFFFF))
+            .border(1.dp, if (c.isDark) Color(0x1FFFFFFF) else Color(0x66FFFFFF), RoundedCornerShape(26.dp))
+            .padding(vertical = 8.dp, horizontal = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items.forEach { (label, icon, target) ->
+            val selected = current::class == target::class
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable { onSelect(target) }
+                    .padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(if (selected) c.yellow else Color.Transparent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        icon,
+                        contentDescription = label,
+                        tint = if (selected) c.onYellow else c.muted,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    label,
+                    fontFamily = Cairo,
+                    fontSize = 10.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    color = if (selected) c.text else c.muted,
+                )
+            }
+        }
+    }
+}

@@ -1,0 +1,18 @@
+[
+    {
+        "merged": "com.soliman.ktoob.app-debug-50:/font_cairo.ttf.flat",
+        "source": "com.soliman.ktoob.app-main-52:/font/cairo.ttf"
+    },
+    {
+        "merged": "com.soliman.ktoob.app-debug-50:/font_amiri_bold.ttf.flat",
+        "source": "com.soliman.ktoob.app-main-52:/font/amiri_bold.ttf"
+    },
+    {
+        "merged": "com.soliman.ktoob.app-debug-50:/drawable_ic_launcher.xml.flat",
+        "source": "com.soliman.ktoob.app-main-52:/drawable/ic_launcher.xml"
+    },
+    {
+        "merged": "com.soliman.ktoob.app-debug-50:/font_amiri_regular.ttf.flat",
+        "source": "com.soliman.ktoob.app-main-52:/font/amiri_regular.ttf"
+    }
+]

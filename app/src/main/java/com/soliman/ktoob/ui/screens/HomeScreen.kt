@@ -1,0 +1,273 @@
+package com.soliman.ktoob.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.NotificationsNone
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.soliman.ktoob.data.Book
+import com.soliman.ktoob.data.SampleLibrary
+import com.soliman.ktoob.ui.components.BookCover
+import com.soliman.ktoob.ui.components.GlassCard
+import com.soliman.ktoob.ui.components.GlassIconButton
+import com.soliman.ktoob.ui.components.GlassPill
+import com.soliman.ktoob.ui.components.HairlineProgress
+import com.soliman.ktoob.ui.components.KtoobBackdrop
+import com.soliman.ktoob.ui.components.SectionHeader
+import com.soliman.ktoob.ui.theme.Cairo
+import com.soliman.ktoob.ui.theme.KtoobPalette
+import com.soliman.ktoob.ui.theme.KtoobTheme
+
+@Composable
+fun HomeScreen(
+    books: List<Book>,
+    continueBook: Book?,
+    continueProgress: Float,
+    selectedCategory: String,
+    onCategory: (String) -> Unit,
+    onOpenBook: (String) -> Unit,
+    onPlay: (String) -> Unit,
+    onSearch: () -> Unit,
+) {
+    val c = KtoobPalette.colors
+    val featured = books.firstOrNull { it.featured } ?: books.firstOrNull()
+
+    KtoobBackdrop {
+        LazyColumn(
+            contentPadding = PaddingValues(top = 12.dp, bottom = 150.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BrandMark()
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("ktoob", fontFamily = Cairo, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = c.text)
+                        Text("ملخصات كتب، تقراها وتسمعها", fontFamily = Cairo, fontSize = 11.sp, color = c.muted)
+                    }
+                    GlassIconButton(Icons.Rounded.Search, onClick = onSearch)
+                    Spacer(Modifier.width(8.dp))
+                    GlassIconButton(Icons.Rounded.NotificationsNone)
+                }
+            }
+
+            if (featured != null) {
+                item {
+                    FeaturedCard(featured, onClick = { onOpenBook(featured.id) }, onPlay = { onPlay(featured.id) })
+                }
+            }
+
+            if (continueBook != null) {
+                item { SectionHeader("كمّل من حيث وقفت") }
+                item {
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        padding = 12.dp,
+                        onClick = { onOpenBook(continueBook.id) },
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            BookCover(
+                                title = continueBook.title,
+                                author = continueBook.author,
+                                colorStart = continueBook.colorStart,
+                                colorEnd = continueBook.colorEnd,
+                                modifier = Modifier.width(68.dp).height(86.dp),
+                                corner = 14.dp,
+                                compact = true,
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    continueBook.title,
+                                    fontFamily = Cairo,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = c.text,
+                                )
+                                Text(
+                                    "استماع · ${continueBook.readingMinutes} دقيقة متبقية",
+                                    fontFamily = Cairo,
+                                    fontSize = 11.sp,
+                                    color = c.muted,
+                                )
+                                Spacer(Modifier.height(10.dp))
+                                HairlineProgress(continueProgress)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Box(
+                                Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(c.yellow)
+                                    .clickable { onPlay(continueBook.id) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = c.onYellow, modifier = Modifier.size(24.dp))
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(SampleLibrary.categories) { cat ->
+                        GlassPill(text = cat, selected = cat == selectedCategory, onClick = { onCategory(cat) })
+                    }
+                }
+            }
+
+            item { SectionHeader("مختارات لك", action = "الكل", onAction = onSearch) }
+
+            items(books) { book ->
+                BookRow(book = book, onClick = { onOpenBook(book.id) }, onPlay = { onPlay(book.id) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrandMark() {
+    val c = KtoobPalette.colors
+    Box(
+        Modifier
+            .size(42.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brush.linearGradient(listOf(c.yellow, Color(0xFFFFE08A)))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("k", fontFamily = Cairo, fontWeight = FontWeight.Black, fontSize = 22.sp, color = c.onYellow)
+    }
+}
+
+@Composable
+private fun FeaturedCard(book: Book, onClick: () -> Unit, onPlay: () -> Unit) {
+    val c = KtoobPalette.colors
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        padding = 14.dp,
+        corner = 30.dp,
+        onClick = onClick,
+    ) {
+        Box {
+            BookCover(
+                title = book.title,
+                author = book.author,
+                colorStart = book.colorStart,
+                colorEnd = book.colorEnd,
+                modifier = Modifier.fillMaxWidth().height(230.dp),
+                corner = 22.dp,
+            )
+            Box(
+                Modifier
+                    .padding(14.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Text("ملخص الأسبوع", fontFamily = Cairo, fontSize = 11.sp, color = Color.White)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(book.title, fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 19.sp, color = c.text)
+                Text(
+                    "${book.author} · ${book.readingMinutes} دقيقة قراءة",
+                    fontFamily = Cairo,
+                    fontSize = 12.sp,
+                    color = c.muted,
+                )
+            }
+            Box(
+                Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(c.yellow)
+                    .clickable { onPlay() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Headphones, contentDescription = null, tint = c.onYellow, modifier = Modifier.size(26.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun BookRow(book: Book, onClick: () -> Unit, onPlay: () -> Unit) {
+    val c = KtoobPalette.colors
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        padding = 12.dp,
+        corner = 22.dp,
+        onClick = onClick,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BookCover(
+                title = book.title,
+                author = book.author,
+                colorStart = book.colorStart,
+                colorEnd = book.colorEnd,
+                modifier = Modifier.width(68.dp).height(90.dp),
+                corner = 14.dp,
+                compact = true,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(book.title, fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = c.text)
+                Text(book.author, fontFamily = Cairo, fontSize = 11.sp, color = c.muted)
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        book.category,
+                        fontFamily = Cairo,
+                        fontSize = 10.sp,
+                        color = c.onYellow,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(c.yellow.copy(alpha = 0.9f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("${book.readingMinutes} دقيقة", fontFamily = Cairo, fontSize = 10.sp, color = c.muted)
+                }
+            }
+            GlassIconButton(Icons.Rounded.PlayArrow, size = 38.dp, onClick = onPlay)
+        }
+    }
+}

@@ -1,0 +1,10 @@
+R_DEF: Internal format may change without notice
+local
+color brand_bg
+color brand_yellow
+drawable ic_launcher
+font amiri_bold
+font amiri_regular
+font cairo
+string app_name
+style Theme.Ktoob
