@@ -122,6 +122,7 @@ object HomeSections {
     val DEFAULT_HOME_SECTIONS = listOf(
         FEATURED,
         CONTINUE,
+        PODCASTS,
         "${CATEGORY_PREFIX}تطوير ذات",
         "${CATEGORY_PREFIX}عادات",
         "${CATEGORY_PREFIX}إنتاجية",

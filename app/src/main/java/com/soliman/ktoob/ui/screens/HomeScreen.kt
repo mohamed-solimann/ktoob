@@ -202,12 +202,22 @@ fun HomeScreen(
 
                     key == HomeSections.PODCASTS && podcasts.isNotEmpty() -> {
                         item { CategorySectionHeader("بودكاست", onClick = onSearch) }
-                        items(podcasts) { pod ->
-                            PodcastWideCard(
-                                podcast = pod,
-                                onClick = { onOpenPodcast(pod.id) },
-                                onPlay = { onPlayEpisode(pod, pod.episodes.first()) },
-                            )
+                        item {
+                            // Wider than a book card, but not the width of the screen: the
+                            // row scrolls sideways like the book rows do, and the next card
+                            // peeks in from the edge so it is obvious there is more.
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                items(podcasts) { pod ->
+                                    PodcastWideCard(
+                                        podcast = pod,
+                                        onClick = { onOpenPodcast(pod.id) },
+                                        onPlay = { onPlayEpisode(pod, pod.episodes.first()) },
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -607,7 +617,7 @@ private fun PodcastWideCard(
 ) {
     val c = KtoobPalette.colors
     GlassCard(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        modifier = Modifier.width(296.dp),
         padding = 12.dp,
         onClick = onClick,
     ) {
