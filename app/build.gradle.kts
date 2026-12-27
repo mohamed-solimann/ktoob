@@ -31,11 +31,27 @@ android {
         buildConfigField("String", "GIT_SHA", "\"${gitSha()}\"")
     }
 
+    // One signing key for every build, kept in the repo. Android's own debug key is
+    // generated per machine, so a build from a fresh machine is signed differently and
+    // the phone refuses it with "App not installed". This key never changes, so each
+    // new APK installs straight over the one already on the phone.
+    signingConfigs {
+        create("ktoob") {
+            storeFile = file("../keystore/ktoob-signing.jks")
+            storePassword = (project.findProperty("ktoobStorePassword") as String?) ?: "ktoobSigning2026"
+            keyAlias = (project.findProperty("ktoobKeyAlias") as String?) ?: "ktoob"
+            keyPassword = (project.findProperty("ktoobKeyPassword") as String?) ?: "ktoobSigning2026"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("ktoob")
+        }
+        debug {
+            signingConfig = signingConfigs.getByName("ktoob")
         }
     }
 
