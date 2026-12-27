@@ -37,6 +37,7 @@ import com.soliman.ktoob.data.SampleLibrary
 import com.soliman.ktoob.data.parseLibraryJson
 import com.soliman.ktoob.data.Account
 import com.soliman.ktoob.data.AccountStore
+import com.soliman.ktoob.ui.components.FirstRunGuide
 import com.soliman.ktoob.ui.components.LaunchSplash
 import com.soliman.ktoob.ui.screens.AccountScreen
 import com.soliman.ktoob.ui.screens.ProfileScreen
@@ -813,6 +814,20 @@ class ScreenshotTest {
             composeRule.onRoot().captureRoboImage("build/screenshots/09j_settle_$i.png")
             composeRule.mainClock.advanceTimeBy(40)
         }
+        // Closing must be the same motion in reverse: the panel follows the finger back
+        // and then animates shut, instead of vanishing on lift-off.
+        root.performTouchInput { down(Offset(centerX + 300f, centerY)) }
+        composeRule.mainClock.advanceTimeByFrame()
+        repeat(8) { i ->
+            root.performTouchInput { moveBy(Offset(-45f, 0f)) }
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.onRoot().captureRoboImage("build/screenshots/09k_close_$i.png")
+        }
+        root.performTouchInput { up() }
+        repeat(7) { i ->
+            composeRule.onRoot().captureRoboImage("build/screenshots/09l_closesettle_$i.png")
+            composeRule.mainClock.advanceTimeBy(40)
+        }
         composeRule.mainClock.autoAdvance = true
     }
 
@@ -1026,6 +1041,49 @@ class ScreenshotTest {
             onOpenAccount = {},
             onBack = {},
         )
+    }
+
+    @Test
+    fun firstRunGuide() = shot("12_guide") {
+        Box(Modifier.fillMaxSize()) {
+            HomeScreen(
+                books = books,
+                continueBook = books.first(),
+                continueProgress = 0.42f,
+                selectedCategory = "الكل",
+                onCategory = {},
+                onOpenBook = {},
+                onPlay = {},
+                onSearch = {},
+            )
+            FirstRunGuide(onDismiss = {})
+        }
+    }
+
+    @Test
+    fun firstRunGuideButtonDismisses() {
+        var dismissed = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    FirstRunGuide(onDismiss = { dismissed = true })
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("guide-dismiss").performClick()
+        org.junit.Assert.assertTrue("the button closes the guide", dismissed)
+    }
+
+    @Test
+    fun guideSeenSurvivesARestart() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val first = com.soliman.ktoob.data.AccountStore(context)
+        first.guideSeen = false
+        org.junit.Assert.assertFalse("a fresh install has not seen it", first.guideSeen)
+        first.guideSeen = true
+        val second = com.soliman.ktoob.data.AccountStore(context)
+        org.junit.Assert.assertTrue("a later launch still knows it was seen", second.guideSeen)
     }
 
     @Test

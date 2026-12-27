@@ -64,6 +64,7 @@ import com.soliman.ktoob.data.AccountClient
 import com.soliman.ktoob.data.AccountStore
 import com.soliman.ktoob.data.Highlight
 import com.soliman.ktoob.data.Unauthorized
+import com.soliman.ktoob.ui.components.FirstRunGuide
 import com.soliman.ktoob.ui.components.LaunchSplash
 import com.soliman.ktoob.ui.screens.AccountScreen
 import com.soliman.ktoob.ui.screens.ActivitiesScreen
@@ -279,6 +280,11 @@ fun KtoobApp() {
     // The opening moment plays over the app, never in front of it: nothing waits on it.
     var splash by remember { mutableStateOf(true) }
 
+    // The two gestures are explained once, after the opening moment, and only if this
+    // phone has never seen them. Pressing the button writes the flag, so it is shown
+    // once per install; the settings row opens the same panel on purpose.
+    var guide by remember { mutableStateOf(!store.guideSeen) }
+
     KtoobTheme(darkTheme = dark) {
         Box(Modifier.fillMaxSize().background(KtoobPalette.colors.bg).statusBarsPadding()) {
             when (val r = current) {
@@ -345,6 +351,7 @@ fun KtoobApp() {
                     accountName = account?.name,
                     onOpenAccount = { open(Route.Account) },
                     onBack = { goBack() },
+                    onShowGuide = { guide = true },
                     onPrivacy = {
                         runCatching {
                             context.startActivity(
@@ -552,6 +559,15 @@ fun KtoobApp() {
                 LaunchSplash(
                     onDone = { splash = false },
                     modifier = Modifier.fillMaxSize().zIndex(20f),
+                )
+            }
+            if (guide && !splash) {
+                FirstRunGuide(
+                    onDismiss = {
+                        store.guideSeen = true
+                        guide = false
+                    },
+                    modifier = Modifier.fillMaxSize().zIndex(30f),
                 )
             }
         }

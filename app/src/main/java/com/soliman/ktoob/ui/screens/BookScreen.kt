@@ -685,6 +685,7 @@ fun SettingsScreen(
     accountName: String? = null,
     onOpenAccount: () -> Unit = {},
     onPrivacy: () -> Unit = {},
+    onShowGuide: () -> Unit = {},
     onBack: (() -> Unit)? = null,
 ) {
     val c = KtoobPalette.colors
@@ -790,6 +791,33 @@ fun SettingsScreen(
                             )
                             Text(
                                 "إيه اللي بنحفظه وليه، وإزاي تحذفه",
+                                fontFamily = Cairo,
+                                fontSize = 11.sp,
+                                color = c.muted,
+                            )
+                        }
+                        com.soliman.ktoob.ui.components.RowChevron()
+                    }
+                }
+            }
+            item {
+                com.soliman.ktoob.ui.components.GlassCard(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    padding = 18.dp,
+                    corner = 24.dp,
+                    onClick = onShowGuide,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "إزاي تستخدم التطبيق",
+                                fontFamily = Cairo,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = c.text,
+                            )
+                            Text(
+                                "سحب قايمة التظليلات، وتظليل الكلام",
                                 fontFamily = Cairo,
                                 fontSize = 11.sp,
                                 color = c.muted,

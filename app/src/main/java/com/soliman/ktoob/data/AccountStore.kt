@@ -165,6 +165,15 @@ class AccountStore(context: Context) {
     var lastSync: Long
         get() = prefs.getLong("lastSync", 0L)
         set(value) = prefs.edit().putLong("lastSync", value).apply()
+
+    /**
+     * Whether the two first-run gestures have been shown. Stored the moment the person
+     * presses the button, so the panel never comes back on its own; the settings row
+     * can still open it again on purpose.
+     */
+    var guideSeen: Boolean
+        get() = prefs.getBoolean("guide_seen", false)
+        set(value) = prefs.edit().putBoolean("guide_seen", value).apply()
 }
 
 data class Account(
