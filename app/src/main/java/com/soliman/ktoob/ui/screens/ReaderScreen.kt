@@ -37,7 +37,13 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.Job
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material.icons.rounded.Close
@@ -90,10 +96,28 @@ fun ReaderScreen(
     val listState = rememberLazyListState()
     // Which paragraph the person is marking right now: section to paragraph.
     var target by remember { mutableStateOf<MarkTarget?>(null) }
-    // The list of marks in this book, pulled in with a swipe from the left edge.
-    var drawerOpen by remember { mutableStateOf(false) }
     var flash by remember { mutableStateOf<MarkTarget?>(null) }
     val scope = rememberCoroutineScope()
+    // The list of marks in this book, pulled in with a swipe to the right.
+    // 0 is closed, 1 is open; the panel follows the finger while the drag is live.
+    val drawerProgress = remember { mutableFloatStateOf(0f) }
+    var drawerVisible by remember { mutableStateOf(false) }
+    var readerWidthPx by remember { mutableFloatStateOf(1f) }
+    var drawerJob by remember { mutableStateOf<Job?>(null) }
+
+    // One motion for both directions: the same tween opens it and closes it.
+    fun settleDrawer(target: Float) {
+        drawerJob?.cancel()
+        if (target > 0f) drawerVisible = true
+        drawerJob = scope.launch {
+            animate(
+                initialValue = drawerProgress.floatValue,
+                targetValue = target,
+                animationSpec = tween(260, easing = FastOutSlowInEasing),
+            ) { value, _ -> drawerProgress.floatValue = value }
+            if (target == 0f) drawerVisible = false
+        }
+    }
     // Where each paragraph sits in the list, so a tapped mark can be scrolled to.
     val paragraphSlots = remember(book) {
         var slot = 1
@@ -129,34 +153,60 @@ fun ReaderScreen(
             Modifier
                 .fillMaxSize()
                 .testTag("reader-root")
-                // A swipe to the right anywhere on the page pulls in this book's marks.
-                // A vertical drag never starts this detector, so the scroll and the
-                // long-press on a paragraph keep working.
-                // Read on the Initial pass so a swipe is seen before the paragraph's
-                // long press or the list's scroll can swallow the movement.
+                .onSizeChanged { readerWidthPx = it.width.coerceAtLeast(1).toFloat() }
+                // A sideways drag anywhere on the page moves the marks drawer with the
+                // finger: right pulls it in, left pushes it back out. A vertical drag
+                // never starts this, so scrolling and the long press on a paragraph
+                // keep working. Read on the Initial pass so the swipe is seen before
+                // the paragraph or the list can swallow the movement.
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
                             val down = awaitPointerEvent(PointerEventPass.Initial)
                                 .changes.firstOrNull { it.pressed } ?: continue
-                            val start = down.position
+                            val startX = down.position.x
+                            val startY = down.position.y
+                            val from = drawerProgress.floatValue
                             var sideways = false
-                            var travelled = 0f
+                            var prevX = startX
+                            var prevTime = down.uptimeMillis
+                            var velocity = 0f
                             while (true) {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!change.pressed) break
-                                val dx = change.position.x - start.x
-                                val dy = change.position.y - start.y
-                                if (!sideways && abs(dx) > 24.dp.toPx() && abs(dx) > abs(dy) * 1.5f) {
+                                val dx = change.position.x - startX
+                                val dy = change.position.y - startY
+                                if (!sideways && abs(dx) > 12.dp.toPx() && abs(dx) > abs(dy) * 1.5f) {
                                     sideways = true
+                                    drawerJob?.cancel()
+                                    drawerVisible = true
                                 }
                                 if (sideways) {
-                                    travelled = dx
+                                    // The lift-off event repeats the last position, so it must not
+                                    // overwrite the speed of the real move before it: a flick would
+                                    // read as a dead stop and fall back to the distance rule.
+                                    if (change.position.x != prevX) {
+                                        val dt = (change.uptimeMillis - prevTime).coerceAtLeast(1L)
+                                        velocity = (change.position.x - prevX) / dt.toFloat() * 1000f
+                                        prevX = change.position.x
+                                        prevTime = change.uptimeMillis
+                                    }
+                                    drawerProgress.floatValue = (from + dx / readerWidthPx).coerceIn(0f, 1f)
                                     change.consume()
                                 }
+                                if (!change.pressed) break
                             }
-                            if (sideways && travelled > 56.dp.toPx()) drawerOpen = true
+                            if (sideways) {
+                                // A flick decides for itself; otherwise the panel settles
+                                // by how far it has travelled.
+                                val target = when {
+                                    velocity > 700f -> 1f
+                                    velocity < -700f -> 0f
+                                    drawerProgress.floatValue > 0.35f -> 1f
+                                    else -> 0f
+                                }
+                                settleDrawer(target)
+                            }
                         }
                     }
                 },
@@ -194,12 +244,13 @@ fun ReaderScreen(
                     )
                 }
             }
-            if (drawerOpen) {
+            if (drawerVisible) {
                 HighlightsDrawer(
                     book = book,
                     marks = highlights.sortedWith(byReadingOrder),
+                    progress = { drawerProgress.floatValue },
                     onPick = { mark ->
-                        drawerOpen = false
+                        settleDrawer(0f)
                         val slot = paragraphSlots[mark.section to mark.paragraph]
                         if (slot != null) {
                             scope.launch {
@@ -210,7 +261,7 @@ fun ReaderScreen(
                             }
                         }
                     },
-                    onClose = { drawerOpen = false },
+                    onClose = { settleDrawer(0f) },
                 )
             }
             LazyColumn(
@@ -445,6 +496,7 @@ private val byReadingOrder = compareBy<Highlight>({ it.section }, { it.paragraph
 private fun HighlightsDrawer(
     book: Book,
     marks: List<Highlight>,
+    progress: () -> Float,
     onPick: (Highlight) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -454,6 +506,7 @@ private fun HighlightsDrawer(
         Box(
             Modifier
                 .fillMaxSize()
+                .graphicsLayer { alpha = progress() }
                 .background(if (c.isDark) Color(0x99000000) else Color(0x66000000))
                 .pointerInput(Unit) { detectTapGestures { onClose() } },
         )
@@ -463,14 +516,9 @@ private fun HighlightsDrawer(
                 .fillMaxHeight()
                 .fillMaxWidth(0.82f)
                 .background(if (c.isDark) Color(0xFF141417) else Color(0xFFFFFDF7))
-                .pointerInput(Unit) {
-                    var pulled = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { pulled = 0f },
-                        onHorizontalDrag = { _, dragAmount -> pulled += dragAmount },
-                        onDragEnd = { if (pulled < -44.dp.toPx()) onClose() },
-                    )
-                }
+                // Sits just off the edge until it is pulled in; the drag itself is
+                // handled by the reader, so both directions feel the same.
+                .graphicsLayer { translationX = -(1f - progress()) * size.width }
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 18.dp, vertical = 18.dp)

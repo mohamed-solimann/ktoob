@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaController
@@ -63,6 +64,7 @@ import com.soliman.ktoob.data.AccountClient
 import com.soliman.ktoob.data.AccountStore
 import com.soliman.ktoob.data.Highlight
 import com.soliman.ktoob.data.Unauthorized
+import com.soliman.ktoob.ui.components.LaunchSplash
 import com.soliman.ktoob.ui.screens.AccountScreen
 import com.soliman.ktoob.ui.screens.ActivitiesScreen
 import com.soliman.ktoob.ui.screens.BookScreen
@@ -273,6 +275,9 @@ fun KtoobApp() {
         "غامق" -> true
         else -> isSystemInDarkTheme()
     }
+
+    // The opening moment plays over the app, never in front of it: nothing waits on it.
+    var splash by remember { mutableStateOf(true) }
 
     KtoobTheme(darkTheme = dark) {
         Box(Modifier.fillMaxSize().background(KtoobPalette.colors.bg).statusBarsPadding()) {
@@ -541,6 +546,12 @@ fun KtoobApp() {
                     current = current,
                     onSelect = { switchTab(it) },
                     modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+            if (splash) {
+                LaunchSplash(
+                    onDone = { splash = false },
+                    modifier = Modifier.fillMaxSize().zIndex(20f),
                 )
             }
         }

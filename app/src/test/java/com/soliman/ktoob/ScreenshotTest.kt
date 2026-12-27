@@ -37,6 +37,7 @@ import com.soliman.ktoob.data.SampleLibrary
 import com.soliman.ktoob.data.parseLibraryJson
 import com.soliman.ktoob.data.Account
 import com.soliman.ktoob.data.AccountStore
+import com.soliman.ktoob.ui.components.LaunchSplash
 import com.soliman.ktoob.ui.screens.AccountScreen
 import com.soliman.ktoob.ui.screens.ProfileScreen
 import com.soliman.ktoob.ui.screens.ActivitiesScreen
@@ -696,6 +697,175 @@ class ScreenshotTest {
         composeRule.onNodeWithText("لا توجد تظليلات في هذا الكتاب بعد").assertExists()
         composeRule.onNodeWithText("اضغط مطولًا على أي فقرة لتظليلها.").assertExists()
     }
+
+
+    /** One drag step with a frame behind it, so the panel really moves before the capture. */
+    private fun dragStep(fromX: Float, step: Float, count: Int) {
+        val root = composeRule.onNodeWithTag("reader-root")
+        root.performTouchInput { down(Offset(fromX, centerY)) }
+        composeRule.mainClock.advanceTimeByFrame()
+        repeat(count) {
+            root.performTouchInput { moveBy(Offset(step, 0f)) }
+            composeRule.mainClock.advanceTimeByFrame()
+        }
+        composeRule.mainClock.advanceTimeBy(48)
+    }
+
+    @Test
+    fun readerDrawerFollowsTheFinger() {
+        val book = books.first()
+        val marks = seedMarks(book.id)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    ReaderScreen(
+                        book = book, fontScale = 1f, onBack = {}, onListen = {},
+                        highlights = marks,
+                    )
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(64)
+        val root = composeRule.onNodeWithTag("reader-root")
+        dragStep(fromX = 60f, step = 90f, count = 3)
+        composeRule.onRoot().captureRoboImage("build/screenshots/09a_drawer_pull_early.png")
+        repeat(3) {
+            root.performTouchInput { moveBy(Offset(140f, 0f)) }
+            composeRule.mainClock.advanceTimeByFrame()
+        }
+        composeRule.mainClock.advanceTimeBy(48)
+        composeRule.onRoot().captureRoboImage("build/screenshots/09b_drawer_pull_far.png")
+        // Let go past the threshold: it settles open on the same curve.
+        root.performTouchInput { up() }
+        composeRule.mainClock.advanceTimeBy(420)
+        composeRule.onRoot().captureRoboImage("build/screenshots/09c_drawer_open.png")
+        // Swiping the other way takes it back out.
+        dragStep(fromX = 520f, step = -150f, count = 3)
+        composeRule.onRoot().captureRoboImage("build/screenshots/09d_drawer_pulling_shut.png")
+        root.performTouchInput { up() }
+        composeRule.mainClock.advanceTimeBy(420)
+        composeRule.onRoot().captureRoboImage("build/screenshots/09e_drawer_closed.png")
+        composeRule.mainClock.autoAdvance = true
+    }
+
+    @Test
+    fun readerDrawerFollowsTheFingerDark() {
+        val book = books.first()
+        val marks = seedMarks(book.id)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = true) {
+                    ReaderScreen(
+                        book = book, fontScale = 1f, onBack = {}, onListen = {},
+                        highlights = marks,
+                    )
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(64)
+        val root = composeRule.onNodeWithTag("reader-root")
+        dragStep(fromX = 60f, step = 150f, count = 3)
+        composeRule.onRoot().captureRoboImage("build/screenshots/09f_drawer_pull_dark.png")
+        root.performTouchInput { up() }
+        composeRule.mainClock.advanceTimeBy(420)
+        dragStep(fromX = 520f, step = -160f, count = 3)
+        composeRule.onRoot().captureRoboImage("build/screenshots/09g_drawer_pulling_shut_dark.png")
+        root.performTouchInput { up() }
+        composeRule.mainClock.advanceTimeBy(420)
+        composeRule.onRoot().captureRoboImage("build/screenshots/09h_drawer_closed_dark.png")
+        composeRule.mainClock.autoAdvance = true
+    }
+
+    private fun splashFrames(prefix: String, dark: Boolean) {
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = dark) {
+                    Box(Modifier.fillMaxSize()) {
+                        HomeScreen(
+                            books = books,
+                            continueBook = books.first(),
+                            continueProgress = 0.42f,
+                            selectedCategory = "الكل",
+                            onCategory = {},
+                            onOpenBook = {},
+                            onPlay = {},
+                            onSearch = {},
+                        )
+                        LaunchSplash(onDone = {}, modifier = Modifier.fillMaxSize())
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(200)
+        composeRule.onRoot().captureRoboImage("build/screenshots/${prefix}_1.png")
+        composeRule.mainClock.advanceTimeBy(280)
+        composeRule.onRoot().captureRoboImage("build/screenshots/${prefix}_2.png")
+        composeRule.mainClock.advanceTimeBy(280)
+        composeRule.onRoot().captureRoboImage("build/screenshots/${prefix}_3.png")
+        composeRule.mainClock.autoAdvance = true
+    }
+
+    @Test
+    fun launchSplashLight() = splashFrames("10a_splash_light", dark = false)
+
+    @Test
+    fun launchSplashDark() = splashFrames("10b_splash_dark", dark = true)
+
+    private fun homePullFrames(prefix: String, dark: Boolean) {
+        var refreshing by mutableStateOf(false)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = dark) {
+                    HomeScreen(
+                        books = books,
+                        continueBook = books.first(),
+                        continueProgress = 0.42f,
+                        selectedCategory = "الكل",
+                        onCategory = {},
+                        onOpenBook = {},
+                        onPlay = {},
+                        onSearch = {},
+                        refreshing = refreshing,
+                        onRefresh = { refreshing = true },
+                    )
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(64)
+        composeRule.onRoot().performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 55f))
+            moveBy(Offset(0f, 55f))
+            moveBy(Offset(0f, 55f))
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onRoot().captureRoboImage("build/screenshots/${prefix}_pull.png")
+        composeRule.onRoot().performTouchInput {
+            moveBy(Offset(0f, 110f))
+            moveBy(Offset(0f, 110f))
+            moveBy(Offset(0f, 110f))
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onRoot().captureRoboImage("build/screenshots/${prefix}_past.png")
+        composeRule.onRoot().performTouchInput { up() }
+        composeRule.mainClock.advanceTimeBy(600)
+        composeRule.onRoot().captureRoboImage("build/screenshots/${prefix}_spinner.png")
+        refreshing = false
+        composeRule.mainClock.advanceTimeBy(110)
+        composeRule.onRoot().captureRoboImage("build/screenshots/${prefix}_springback.png")
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.mainClock.autoAdvance = true
+    }
+
+    @Test
+    fun homePullToRefreshLight() = homePullFrames("11a_pull_light", dark = false)
+
+    @Test
+    fun homePullToRefreshDark() = homePullFrames("11b_pull_dark", dark = true)
 
     @Test
     fun player() = shot("04_player") {
