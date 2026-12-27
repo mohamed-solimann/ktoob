@@ -42,7 +42,6 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
 import kotlinx.coroutines.Job
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.rememberCoroutineScope
@@ -102,7 +101,6 @@ fun ReaderScreen(
     // 0 is closed, 1 is open; the panel follows the finger while the drag is live.
     val drawerProgress = remember { mutableFloatStateOf(0f) }
     var drawerVisible by remember { mutableStateOf(false) }
-    var readerWidthPx by remember { mutableFloatStateOf(1f) }
     var drawerJob by remember { mutableStateOf<Job?>(null) }
 
     // One motion for both directions: the same tween opens it and closes it.
@@ -153,7 +151,6 @@ fun ReaderScreen(
             Modifier
                 .fillMaxSize()
                 .testTag("reader-root")
-                .onSizeChanged { readerWidthPx = it.width.coerceAtLeast(1).toFloat() }
                 // A sideways drag anywhere on the page moves the marks drawer with the
                 // finger: right pulls it in, left pushes it back out. A vertical drag
                 // never starts this, so scrolling and the long press on a paragraph
@@ -167,6 +164,9 @@ fun ReaderScreen(
                             val startX = down.position.x
                             val startY = down.position.y
                             val from = drawerProgress.floatValue
+                            // The page width comes from this gesture's own node, so the drag can
+                            // never divide by a placeholder before layout has run.
+                            val widthPx = size.width.toFloat().coerceAtLeast(1f)
                             var sideways = false
                             var prevX = startX
                             var prevTime = down.uptimeMillis
@@ -191,7 +191,7 @@ fun ReaderScreen(
                                         prevX = change.position.x
                                         prevTime = change.uptimeMillis
                                     }
-                                    drawerProgress.floatValue = (from + dx / readerWidthPx).coerceIn(0f, 1f)
+                                    drawerProgress.floatValue = (from + dx / widthPx).coerceIn(0f, 1f)
                                     change.consume()
                                 }
                                 if (!change.pressed) break
@@ -515,10 +515,11 @@ private fun HighlightsDrawer(
                 .align(Alignment.CenterEnd) // physical left edge under RTL
                 .fillMaxHeight()
                 .fillMaxWidth(0.82f)
-                .background(if (c.isDark) Color(0xFF141417) else Color(0xFFFFFDF7))
-                // Sits just off the edge until it is pulled in; the drag itself is
-                // handled by the reader, so both directions feel the same.
+                // The layer comes before the background on purpose: a background drawn
+                // outside the layer would stay put at full width while only the content
+                // slid, which reads as the panel popping open.
                 .graphicsLayer { translationX = -(1f - progress()) * size.width }
+                .background(if (c.isDark) Color(0xFF141417) else Color(0xFFFFFDF7))
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 18.dp, vertical = 18.dp)

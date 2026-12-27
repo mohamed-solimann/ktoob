@@ -778,6 +778,44 @@ class ScreenshotTest {
         composeRule.mainClock.autoAdvance = true
     }
 
+    /**
+     * The drawer must be a continuous position, not a show/hide: one frame per 45px of
+     * finger travel, then one frame every 40ms of the settle after letting go half-way.
+     * The frames are measured column by column, so the panel edge can be plotted.
+     */
+    @Test
+    fun readerDrawerPositionIsContinuous() {
+        val book = books.first()
+        val marks = seedMarks(book.id)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KtoobTheme(darkTheme = false) {
+                    ReaderScreen(
+                        book = book, fontScale = 1f, onBack = {}, onListen = {},
+                        highlights = marks,
+                    )
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(64)
+        val root = composeRule.onNodeWithTag("reader-root")
+        composeRule.onRoot().captureRoboImage("build/screenshots/09i_track_base.png")
+        root.performTouchInput { down(Offset(60f, centerY)) }
+        composeRule.mainClock.advanceTimeByFrame()
+        repeat(8) { i ->
+            root.performTouchInput { moveBy(Offset(45f, 0f)) }
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.onRoot().captureRoboImage("build/screenshots/09i_track_$i.png")
+        }
+        root.performTouchInput { up() }
+        repeat(7) { i ->
+            composeRule.onRoot().captureRoboImage("build/screenshots/09j_settle_$i.png")
+            composeRule.mainClock.advanceTimeBy(40)
+        }
+        composeRule.mainClock.autoAdvance = true
+    }
+
     private fun splashFrames(prefix: String, dark: Boolean) {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {

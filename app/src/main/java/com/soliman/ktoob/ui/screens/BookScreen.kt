@@ -822,7 +822,12 @@ fun SettingsScreen(
                         color = c.muted,
                     )
                     Spacer(Modifier.height(8.dp))
-                    Text("الإصدار 1.0.0", fontFamily = Cairo, fontSize = 11.sp, color = c.muted)
+                    Text(
+                        "الإصدار ${com.soliman.ktoob.BuildConfig.VERSION_NAME} · ${com.soliman.ktoob.BuildConfig.GIT_SHA}",
+                        fontFamily = Cairo,
+                        fontSize = 11.sp,
+                        color = c.muted,
+                    )
                 }
             }
         }

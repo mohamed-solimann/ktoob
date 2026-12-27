@@ -3,6 +3,14 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+fun gitSha(): String = runCatching {
+    val p = ProcessBuilder("git", "rev-parse", "--short", "HEAD")
+        .directory(rootDir)
+        .redirectErrorStream(true)
+        .start()
+    p.inputStream.bufferedReader().readText().trim().ifBlank { "local" }
+}.getOrDefault("local")
+
 android {
     namespace = "com.soliman.ktoob"
     compileSdk = 34
@@ -18,6 +26,9 @@ android {
         // Adding the Play-signed SHA-1 later is a Google Cloud change only: nothing here changes.
         val googleClientId = (project.findProperty("ktoobGoogleClientId") as String?) ?: ""
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleClientId\"")
+        // Short commit the APK was built from, shown quietly in the about card so a
+        // screenshot tells us which build is on the phone.
+        buildConfigField("String", "GIT_SHA", "\"${gitSha()}\"")
     }
 
     buildTypes {
