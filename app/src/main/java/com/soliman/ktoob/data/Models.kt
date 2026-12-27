@@ -29,6 +29,11 @@ data class Book(
     val featured: Boolean = false,
     /** Cover artwork uploaded from the dashboard; null means the app draws its own plate. */
     val coverUrl: String? = null,
+    /**
+     * A separate wide picture for the banner cards at the top of the home screen, made for
+     * that shape. Null means the banner falls back to [coverUrl].
+     */
+    val cardImageUrl: String? = null,
     /** Author portrait uploaded from the dashboard; null means the initial letter avatar. */
     val authorPhotoUrl: String? = null,
     /** Recordings uploaded from the dashboard, one per section that has one. */

@@ -396,7 +396,8 @@ private fun FeaturedBannerCard(book: Book, onClick: () -> Unit, onPlay: () -> Un
             author = book.author,
             colorStart = book.colorStart,
             colorEnd = book.colorEnd,
-            coverUrl = book.coverUrl,
+            // The wide card picture if the dashboard has one, otherwise the book cover.
+            coverUrl = book.cardImageUrl ?: book.coverUrl,
             modifier = Modifier.fillMaxSize(),
             corner = 24.dp,
             showMark = false,

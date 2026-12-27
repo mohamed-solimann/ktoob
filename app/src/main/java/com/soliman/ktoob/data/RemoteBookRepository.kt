@@ -145,6 +145,7 @@ internal fun parseLibraryJson(raw: String): List<Book> {
                 colorEnd = end,
                 featured = o.optBoolean("featured"),
                 coverUrl = o.optString("cover").takeIf { it.startsWith("http") },
+                cardImageUrl = o.optString("cardImage").takeIf { it.startsWith("http") },
                 authorPhotoUrl = o.optString("authorPhoto").takeIf { it.startsWith("http") },
                 audioUrls = audioUrls,
                 audioTitles = audioTitles,
