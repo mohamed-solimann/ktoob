@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -124,26 +125,27 @@ fun HomeScreen(
                 ) {
                     BrandMark(size = 38.dp)
                     Spacer(Modifier.width(8.dp))
-                    Column {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             "ktoob",
                             fontFamily = Cairo,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 19.sp,
-                            lineHeight = 21.sp,
+                            lineHeight = 20.sp,
                             maxLines = 1,
                             color = c.text,
                         )
-                        // The Arabic name sits right under the wordmark.
+                        // The Arabic name sits centred right under the wordmark, pulled up
+                        // so the two words read as one lockup rather than two lines.
                         Text(
                             "كتووب",
                             fontFamily = Cairo,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 9.sp,
-                            lineHeight = 10.sp,
-                            letterSpacing = 1.2.sp,
+                            lineHeight = 11.sp,
                             maxLines = 1,
                             color = c.muted,
+                            modifier = Modifier.offset(y = (-9).dp),
                         )
                     }
                     Spacer(Modifier.width(10.dp))
