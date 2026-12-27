@@ -50,11 +50,15 @@ class RemoteBookRepository(private val context: Context) {
         }.getOrNull()
     }
 
-    private fun feedOf(raw: String) = LibraryFeed(
-        books = parseLibraryJson(raw),
-        podcasts = parsePodcasts(raw),
-        homeSections = parseHomeSections(raw),
-    )
+    private fun feedOf(raw: String): LibraryFeed {
+        val podcasts = parsePodcasts(raw)
+        return LibraryFeed(
+            books = parseLibraryJson(raw),
+            podcasts = podcasts,
+            homeSections = parseHomeSections(raw),
+            podcastSections = parsePodcastSections(raw, podcasts),
+        )
+    }
 
     suspend fun fetch(): List<Book>? = withContext(Dispatchers.IO) {
         runCatching {
@@ -92,6 +96,8 @@ data class LibraryFeed(
     val books: List<Book>,
     val podcasts: List<Podcast> = emptyList(),
     val homeSections: List<String> = HomeSections.DEFAULT_HOME_SECTIONS,
+    /** The rows of podcasts, each with the card style the dashboard picked for it. */
+    val podcastSections: List<PodcastSection> = emptyList(),
 )
 
 /** Maps the dashboard's JSON to the models the screens use. */
@@ -224,4 +230,46 @@ private fun plateFor(id: String): Pair<Long, Long> {
         0xFF1B2438 to 0xFF8FB8E0L,
     )
     return plates[Math.floorMod(id.hashCode(), plates.size)]
+}
+
+/**
+ * The rows of podcasts the dashboard published. Each row names the shows it holds and
+ * the card style it draws them with. A library written before rows existed (or with
+ * every row deleted) still gets one row with everything in it, so the section can
+ * never go missing because the row list is empty.
+ */
+internal fun parsePodcastSections(raw: String, podcasts: List<Podcast>): List<PodcastSection> {
+    if (podcasts.isEmpty()) return emptyList()
+    val root = runCatching { JSONObject(raw) }.getOrNull() ?: return emptyList()
+    val arr = root.optJSONArray("podcastSections") ?: return emptyList()
+    val byId = podcasts.associateBy { it.id }
+    val out = ArrayList<PodcastSection>()
+    val seen = HashSet<String>()
+    for (i in 0 until arr.length()) {
+        val o = arr.optJSONObject(i) ?: continue
+        val ids = o.optJSONArray("podcasts") ?: continue
+        val list = ArrayList<Podcast>()
+        for (j in 0 until ids.length()) {
+            val id = ids.optString(j)
+            val pod = byId[id] ?: continue
+            if (!seen.add(pod.id)) continue
+            list.add(pod)
+        }
+        if (list.isEmpty()) continue
+        val title = o.optString("title").ifBlank { "بودكاست" }
+        out.add(
+            PodcastSection(
+                id = o.optString("id").ifBlank { "podcasts-${i + 1}" },
+                title = title,
+                style = PodcastCardStyle.of(o.optString("style")),
+                podcasts = list,
+            )
+        )
+    }
+    // A show the dashboard has not placed in a row yet still shows up, at the end.
+    val rest = podcasts.filter { it.id !in seen }
+    if (rest.isNotEmpty()) {
+        out.add(PodcastSection("podcasts-rest", "بودكاست", PodcastCardStyle.POSTER, rest))
+    }
+    return out
 }

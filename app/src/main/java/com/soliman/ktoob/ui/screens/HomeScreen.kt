@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -53,6 +54,8 @@ import com.soliman.ktoob.data.Book
 import com.soliman.ktoob.data.Episode
 import com.soliman.ktoob.data.HomeSections
 import com.soliman.ktoob.data.Podcast
+import com.soliman.ktoob.data.PodcastCardStyle
+import com.soliman.ktoob.data.PodcastSection
 import com.soliman.ktoob.data.SampleLibrary
 import com.soliman.ktoob.ui.components.BookCover
 import com.soliman.ktoob.ui.components.GlassCard
@@ -79,6 +82,7 @@ fun HomeScreen(
     onPlay: (String) -> Unit,
     onSearch: () -> Unit,
     podcasts: List<Podcast> = emptyList(),
+    podcastSections: List<PodcastSection> = emptyList(),
     sections: List<String> = HomeSections.DEFAULT_HOME_SECTIONS,
     onOpenPodcast: (String) -> Unit = {},
     onPlayEpisode: (Podcast, Episode) -> Unit = { _, _ -> },
@@ -89,6 +93,13 @@ fun HomeScreen(
 ) {
     val c = KtoobPalette.colors
     val featured = books.firstOrNull { it.featured } ?: books.firstOrNull()
+    // The dashboard can split the podcasts into several rows and give each row its own
+    // card style. A library that predates that, or one where every row was deleted,
+    // still gets one row holding every show.
+    val podRows = podcastSections.ifEmpty {
+        if (podcasts.isEmpty()) emptyList()
+        else listOf(PodcastSection("podcasts", "بودكاست", PodcastCardStyle.POSTER, podcasts))
+    }
 
     KtoobBackdrop {
       KtoobPullToRefresh(isRefreshing = refreshing, onRefresh = onRefresh) {
@@ -200,22 +211,31 @@ fun HomeScreen(
                         }
                     }
 
-                    key == HomeSections.PODCASTS && podcasts.isNotEmpty() -> {
-                        item { CategorySectionHeader("بودكاست", onClick = onSearch) }
-                        item {
-                            // Wider than a book card, but not the width of the screen: the
-                            // row scrolls sideways like the book rows do, and the next card
-                            // peeks in from the edge so it is obvious there is more.
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                items(podcasts) { pod ->
-                                    PodcastWideCard(
-                                        podcast = pod,
-                                        onClick = { onOpenPodcast(pod.id) },
-                                        onPlay = { onPlayEpisode(pod, pod.episodes.first()) },
-                                    )
+                    key == HomeSections.PODCASTS && podRows.isNotEmpty() -> {
+                        podRows.forEach { row ->
+                            item { CategorySectionHeader(row.title, onClick = onSearch) }
+                            item {
+                                // The row always scrolls sideways and the next card peeks
+                                // in from the edge. How wide the cards are is the row's
+                                // own choice, set from the dashboard.
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    items(row.podcasts) { pod ->
+                                        when (row.style) {
+                                            PodcastCardStyle.POSTER -> PosterPodcastCard(
+                                                podcast = pod,
+                                                onClick = { onOpenPodcast(pod.id) },
+                                                onPlay = { onPlayEpisode(pod, pod.episodes.first()) },
+                                            )
+                                            PodcastCardStyle.COMPACT -> CompactPodcastCard(
+                                                podcast = pod,
+                                                onClick = { onOpenPodcast(pod.id) },
+                                                onPlay = { onPlayEpisode(pod, pod.episodes.first()) },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -605,92 +625,259 @@ private fun ContinueCard(
 }
 
 /**
- * A podcast on the home screen. Deliberately wider than a book card: the whole row is
- * the card, so a cover, a line about the show and the episode count all fit. One
- * episode or many reads the same here; the count line says which.
+ * The big podcast card. Wide, but never the width of the screen: the row
+ * scrolls sideways and the next card peeks in from the edge. The artwork is where the
+ * details live — the show name sits on the cover, and the line underneath carries how
+ * many episodes there are and how long the whole thing runs, so a show with one
+ * episode and a show with twelve both read at a glance.
  */
 @Composable
-private fun PodcastWideCard(
+private fun PosterPodcastCard(
     podcast: Podcast,
     onClick: () -> Unit,
     onPlay: () -> Unit,
 ) {
     val c = KtoobPalette.colors
+    val totalMinutes = (podcast.episodes.sumOf { it.durationMs } / 60000L).toInt()
     GlassCard(
-        modifier = Modifier.width(296.dp),
-        padding = 12.dp,
+        modifier = Modifier.width(300.dp),
+        padding = 10.dp,
         onClick = onClick,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(88.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Brush.linearGradient(listOf(Color(podcast.colorStart), Color(podcast.colorEnd)))),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (podcast.coverUrl != null) {
-                    coil.compose.AsyncImage(
-                        model = podcast.coverUrl,
-                        contentDescription = null,
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf(14.dp, 26.dp, 18.dp).forEach { barHeight ->
-                            Box(
-                                Modifier
-                                    .width(5.dp)
-                                    .height(barHeight)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(Color.White.copy(alpha = 0.9f)),
-                            )
-                        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(192.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(Brush.linearGradient(listOf(Color(podcast.colorStart), Color(podcast.colorEnd)))),
+        ) {
+            if (podcast.coverUrl != null) {
+                coil.compose.AsyncImage(
+                    model = podcast.coverUrl,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Row(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    listOf(30.dp, 58.dp, 40.dp).forEach { barHeight ->
+                        Box(
+                            Modifier
+                                .width(10.dp)
+                                .height(barHeight)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color.White.copy(alpha = 0.9f)),
+                        )
                     }
                 }
             }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    podcast.title,
-                    fontFamily = Cairo,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = c.text,
-                    maxLines = 2,
-                )
-                if (podcast.description.isNotBlank()) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        podcast.description,
-                        fontFamily = Cairo,
-                        fontSize = 11.sp,
-                        lineHeight = 17.sp,
-                        color = c.muted,
-                        maxLines = 2,
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    if (podcast.singleEpisode) "حلقة واحدة" else "${podcast.episodes.size} حلقات",
-                    fontFamily = Cairo,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = c.muted,
-                )
-            }
-            Spacer(Modifier.width(10.dp))
+            // The shade sits only under the words; the artwork above them stays clear.
             Box(
                 Modifier
-                    .size(44.dp)
+                    .fillMaxWidth()
+                    .height(116.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.66f)))),
+            )
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(12.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.34f))
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Rounded.Podcasts,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(13.dp),
+                )
+                Spacer(Modifier.width(5.dp))
+                Text("بودكاست", fontFamily = Cairo, fontSize = 11.sp, color = Color.White)
+            }
+            Text(
+                podcast.title,
+                fontFamily = Cairo,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                lineHeight = 26.sp,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+            )
+        }
+        if (podcast.description.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                podcast.description,
+                fontFamily = Cairo,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                color = c.muted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 4.dp, end = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .size(38.dp)
                     .clip(CircleShape)
                     .background(c.yellow)
                     .clickable { onPlay() },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = c.onYellow, modifier = Modifier.size(24.dp))
+                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = c.onYellow, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(
+                if (podcast.singleEpisode) "حلقة واحدة" else "${podcast.episodes.size} حلقات",
+                fontFamily = Cairo,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                color = c.text,
+            )
+            if (totalMinutes > 0) {
+                Spacer(Modifier.width(7.dp))
+                Icon(
+                    Icons.Rounded.Headphones,
+                    contentDescription = null,
+                    tint = c.muted,
+                    modifier = Modifier.size(12.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text("$totalMinutes دقيقة", fontFamily = Cairo, fontSize = 11.sp, color = c.muted)
+            }
+            Spacer(Modifier.weight(1f))
+            Icon(
+                Icons.Rounded.ChevronLeft,
+                contentDescription = null,
+                tint = c.muted,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+/**
+ * The small podcast card, drawn at the same size as the book cards so a row of them
+ * reads like the other rows. Same show, less room: the cover carries the count and the
+ * line under it says how long the whole thing runs.
+ */
+@Composable
+private fun CompactPodcastCard(
+    podcast: Podcast,
+    onClick: () -> Unit,
+    onPlay: () -> Unit,
+) {
+    val c = KtoobPalette.colors
+    val totalMinutes = (podcast.episodes.sumOf { it.durationMs } / 60000L).toInt()
+    Column(
+        Modifier
+            .width(124.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .tapSurface(onClick),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(124.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(Brush.linearGradient(listOf(Color(podcast.colorStart), Color(podcast.colorEnd)))),
+        ) {
+            if (podcast.coverUrl != null) {
+                coil.compose.AsyncImage(
+                    model = podcast.coverUrl,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Row(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    listOf(18.dp, 34.dp, 24.dp).forEach { barHeight ->
+                        Box(
+                            Modifier
+                                .width(6.dp)
+                                .height(barHeight)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(Color.White.copy(alpha = 0.9f)),
+                        )
+                    }
+                }
+            }
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(8.dp)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(c.yellow)
+                    .clickable { onPlay() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = c.onYellow, modifier = Modifier.size(18.dp))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            podcast.title,
+            fontFamily = Cairo,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            color = c.text,
+        )
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .clip(CircleShape)
+                    .background(c.yellow.copy(alpha = 0.92f))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Podcasts, contentDescription = null, tint = c.onYellow, modifier = Modifier.size(11.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    if (podcast.singleEpisode) "حلقة" else "${podcast.episodes.size} حلقات",
+                    fontFamily = Cairo,
+                    fontSize = 10.sp,
+                    color = c.onYellow,
+                )
+            }
+            if (totalMinutes > 0) {
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "$totalMinutes دقيقة",
+                    fontFamily = Cairo,
+                    fontSize = 10.sp,
+                    color = c.muted,
+                    maxLines = 1,
+                )
             }
         }
     }
 }
+

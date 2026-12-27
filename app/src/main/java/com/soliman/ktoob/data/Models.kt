@@ -106,6 +106,30 @@ data class Podcast(
 }
 
 /**
+ * How one row of podcasts draws its cards. [POSTER] is the tall card with the show
+ * name on the artwork and the details underneath; [COMPACT] is the small card that
+ * matches the book cards in the other rows. The dashboard picks one per row, so two
+ * rows of podcasts can look different on the same home screen.
+ */
+enum class PodcastCardStyle {
+    POSTER,
+    COMPACT;
+
+    companion object {
+        fun of(raw: String?): PodcastCardStyle =
+            if (raw?.trim()?.lowercase() == "compact") COMPACT else POSTER
+    }
+}
+
+/** One row of podcasts on the home screen: a title, a card style, and the shows in it. */
+data class PodcastSection(
+    val id: String,
+    val title: String,
+    val style: PodcastCardStyle,
+    val podcasts: List<Podcast>,
+)
+
+/**
  * The order the home screen draws its sections in. The dashboard writes this list;
  * an unknown or missing key falls back to [DEFAULT_HOME_SECTIONS], so an older or
  * half-written library can never leave the home screen empty.

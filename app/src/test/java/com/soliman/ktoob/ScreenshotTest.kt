@@ -1084,6 +1084,14 @@ class ScreenshotTest {
             onPlay = {},
             onSearch = {},
             podcasts = demoPodcasts,
+            podcastSections = listOf(
+                com.soliman.ktoob.data.PodcastSection(
+                    id = "podcasts",
+                    title = "بودكاست",
+                    style = com.soliman.ktoob.data.PodcastCardStyle.POSTER,
+                    podcasts = demoPodcasts,
+                ),
+            ),
             // The dashboard moved بودكاست up, just under the featured book.
             sections = listOf(
                 com.soliman.ktoob.data.HomeSections.FEATURED,
@@ -1092,6 +1100,71 @@ class ScreenshotTest {
                 "category:تطوير ذات",
                 com.soliman.ktoob.data.HomeSections.AUTHORS,
                 com.soliman.ktoob.data.HomeSections.CATEGORIES,
+            ),
+        )
+    }
+
+    @Test
+    fun podcastRowsInBothSizesOnOneScreen() = shot("13_podcast_rows") {
+        HomeScreen(
+            books = books,
+            continueBook = null,
+            continueProgress = 0f,
+            selectedCategory = "الكل",
+            onCategory = {},
+            onOpenBook = {},
+            onPlay = {},
+            onSearch = {},
+            podcasts = demoPodcasts,
+            podcastSections = listOf(
+                com.soliman.ktoob.data.PodcastSection(
+                    id = "podcasts",
+                    title = "بودكاست",
+                    style = com.soliman.ktoob.data.PodcastCardStyle.POSTER,
+                    podcasts = demoPodcasts,
+                ),
+                com.soliman.ktoob.data.PodcastSection(
+                    id = "podcasts-2",
+                    title = "حلقات قصيرة",
+                    style = com.soliman.ktoob.data.PodcastCardStyle.COMPACT,
+                    podcasts = demoPodcasts,
+                ),
+            ),
+            sections = listOf(com.soliman.ktoob.data.HomeSections.PODCASTS),
+        )
+    }
+
+    @Test
+    fun homeWithTwoPodcastRowsInDifferentSizes() = shot("13_home_podcast_rows") {
+        HomeScreen(
+            books = books,
+            continueBook = books.first(),
+            continueProgress = 0.42f,
+            selectedCategory = "الكل",
+            onCategory = {},
+            onOpenBook = {},
+            onPlay = {},
+            onSearch = {},
+            podcasts = demoPodcasts,
+            // One row of the big cards, then a row the dashboard set to the small size.
+            podcastSections = listOf(
+                com.soliman.ktoob.data.PodcastSection(
+                    id = "podcasts",
+                    title = "بودكاست",
+                    style = com.soliman.ktoob.data.PodcastCardStyle.POSTER,
+                    podcasts = listOf(demoPodcasts[0]),
+                ),
+                com.soliman.ktoob.data.PodcastSection(
+                    id = "podcasts-2",
+                    title = "حلقات قصيرة",
+                    style = com.soliman.ktoob.data.PodcastCardStyle.COMPACT,
+                    podcasts = listOf(demoPodcasts[1]),
+                ),
+            ),
+            sections = listOf(
+                com.soliman.ktoob.data.HomeSections.FEATURED,
+                com.soliman.ktoob.data.HomeSections.PODCASTS,
+                "category:تطوير ذات",
             ),
         )
     }

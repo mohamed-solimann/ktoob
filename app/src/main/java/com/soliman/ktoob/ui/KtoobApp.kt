@@ -58,6 +58,7 @@ import com.soliman.ktoob.data.Book
 import com.soliman.ktoob.data.Episode
 import com.soliman.ktoob.data.HomeSections
 import com.soliman.ktoob.data.Podcast
+import com.soliman.ktoob.data.PodcastSection
 import com.soliman.ktoob.data.RemoteBookRepository
 import com.soliman.ktoob.data.SampleLibrary
 import com.soliman.ktoob.playback.KtoobPlaybackService
@@ -242,6 +243,7 @@ fun KtoobApp() {
     // The dashboard also publishes the podcasts and the home section order; both come
     // from the same document as the books, so they load and refresh together.
     var podcasts by remember { mutableStateOf<List<Podcast>>(emptyList()) }
+    var podcastSections by remember { mutableStateOf<List<PodcastSection>>(emptyList()) }
     var homeSections by remember { mutableStateOf(HomeSections.DEFAULT_HOME_SECTIONS) }
     var refreshing by remember { mutableStateOf(false) }
     var refreshMessage by remember { mutableStateOf<String?>(null) }
@@ -249,11 +251,13 @@ fun KtoobApp() {
         repository.cachedFeed()?.let { feed ->
             books = feed.books
             podcasts = feed.podcasts
+            podcastSections = feed.podcastSections
             homeSections = feed.homeSections
         }
         repository.fetchFeed()?.let { feed ->
             books = feed.books
             podcasts = feed.podcasts
+            podcastSections = feed.podcastSections
             homeSections = feed.homeSections
         }
     }
@@ -341,6 +345,7 @@ fun KtoobApp() {
                     },
                     onSearch = { switchTab(Route.Explore) },
                     podcasts = podcasts,
+                    podcastSections = podcastSections,
                     sections = homeSections,
                     onOpenPodcast = { id ->
                         val pod = podcasts.firstOrNull { it.id == id }
