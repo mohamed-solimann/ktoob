@@ -50,6 +50,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.soliman.ktoob.data.Book
+import com.soliman.ktoob.data.Episode
+import com.soliman.ktoob.data.HomeSections
+import com.soliman.ktoob.data.Podcast
 import com.soliman.ktoob.data.SampleLibrary
 import com.soliman.ktoob.ui.components.BookCover
 import com.soliman.ktoob.ui.components.GlassCard
@@ -75,6 +78,10 @@ fun HomeScreen(
     onOpenBook: (String) -> Unit,
     onPlay: (String) -> Unit,
     onSearch: () -> Unit,
+    podcasts: List<Podcast> = emptyList(),
+    sections: List<String> = HomeSections.DEFAULT_HOME_SECTIONS,
+    onOpenPodcast: (String) -> Unit = {},
+    onPlayEpisode: (Podcast, Episode) -> Unit = { _, _ -> },
     listState: LazyListState = rememberLazyListState(),
     refreshing: Boolean = false,
     onRefresh: () -> Unit = {},
@@ -136,101 +143,80 @@ fun HomeScreen(
                 }
             }
 
-            if (featured != null) {
-                item {
-                    FeaturedCard(featured, onClick = { onOpenBook(featured.id) }, onPlay = { onPlay(featured.id) })
-                }
-            }
+            // The dashboard decides which sections the home screen shows and in what
+            // order. Each key draws exactly one block, and a key with nothing behind it
+            // (no featured book yet, no podcasts uploaded yet) simply draws nothing.
+            sections.forEach { key ->
+                when {
+                    key == HomeSections.FEATURED && featured != null -> item {
+                        FeaturedCard(featured, onClick = { onOpenBook(featured.id) }, onPlay = { onPlay(featured.id) })
+                    }
 
-            if (continueBook != null) {
-                item { SectionHeader("كمّل من حيث وقفت") }
-                item {
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                        padding = 12.dp,
-                        onClick = { onOpenBook(continueBook.id) },
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            BookCover(
-                                title = continueBook.title,
-                                author = continueBook.author,
-                                colorStart = continueBook.colorStart,
-                                colorEnd = continueBook.colorEnd,
-                                coverUrl = continueBook.coverUrl,
-                                modifier = Modifier.width(68.dp).height(86.dp),
-                                corner = 14.dp,
-                                compact = true,
+                    key == HomeSections.CONTINUE && continueBook != null -> {
+                        item { SectionHeader("كمّل من حيث وقفت") }
+                        item {
+                            ContinueCard(
+                                book = continueBook,
+                                progress = continueProgress,
+                                onClick = { onOpenBook(continueBook.id) },
+                                onPlay = { onPlay(continueBook.id) },
                             )
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    continueBook.title,
-                                    fontFamily = Cairo,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    color = c.text,
-                                )
-                                Text(
-                                    "استماع · ${continueBook.readingMinutes} دقيقة متبقية",
-                                    fontFamily = Cairo,
-                                    fontSize = 11.sp,
-                                    color = c.muted,
-                                )
-                                Spacer(Modifier.height(10.dp))
-                                HairlineProgress(continueProgress)
+                        }
+                    }
+
+                    key.startsWith(HomeSections.CATEGORY_PREFIX) -> {
+                        val cat = key.removePrefix(HomeSections.CATEGORY_PREFIX)
+                        val list = books.filter { it.category == cat }
+                        if (list.isNotEmpty()) {
+                            item { CategorySectionHeader(cat, onClick = { onCategory(cat) }) }
+                            item {
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    items(list) { book ->
+                                        PortraitBookCard(
+                                            book = book,
+                                            onClick = { onOpenBook(book.id) },
+                                            onPlay = { onPlay(book.id) },
+                                        )
+                                    }
+                                }
                             }
-                            Spacer(Modifier.width(12.dp))
-                            Box(
-                                Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(c.yellow)
-                                    .clickable { onPlay(continueBook.id) },
-                                contentAlignment = Alignment.Center,
+                        }
+                    }
+
+                    key == HomeSections.AUTHORS -> {
+                        item { CategorySectionHeader("المؤلفون", onClick = onSearch) }
+                        item {
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = c.onYellow, modifier = Modifier.size(24.dp))
+                                items(books.map { it.author to it.authorPhotoUrl }.distinct()) { (author, photo) ->
+                                    AuthorAvatar(author, photo, onClick = onSearch)
+                                }
                             }
                         }
                     }
-                }
-            }
 
-            val homeCategories = listOf("تطوير ذات", "عادات", "إنتاجية", "علم نفس", "أعمال")
-            homeCategories.forEach { cat ->
-                val list = books.filter { it.category == cat }
-                if (list.isNotEmpty()) {
-                    item { CategorySectionHeader(cat, onClick = { onCategory(cat) }) }
-                    item {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            items(list) { book ->
-                                PortraitBookCard(
-                                    book = book,
-                                    onClick = { onOpenBook(book.id) },
-                                    onPlay = { onPlay(book.id) },
-                                )
-                            }
+                    key == HomeSections.PODCASTS && podcasts.isNotEmpty() -> {
+                        item { CategorySectionHeader("بودكاست", onClick = onSearch) }
+                        items(podcasts) { pod ->
+                            PodcastWideCard(
+                                podcast = pod,
+                                onClick = { onOpenPodcast(pod.id) },
+                                onPlay = { onPlayEpisode(pod, pod.episodes.first()) },
+                            )
                         }
                     }
-                }
-            }
 
-            item { CategorySectionHeader("المؤلفون", onClick = onSearch) }
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(books.map { it.author to it.authorPhotoUrl }.distinct()) { (author, photo) ->
-                        AuthorAvatar(author, photo, onClick = onSearch)
+                    key == HomeSections.CATEGORIES -> {
+                        item { CategorySectionHeader("الأقسام", onClick = onSearch) }
+                        item { CategoriesGrid(onCategory = onCategory) }
                     }
                 }
             }
-
-            item { CategorySectionHeader("الأقسام", onClick = onSearch) }
-            item { CategoriesGrid(onCategory = onCategory) }
         }
       }
     }
@@ -547,5 +533,154 @@ private fun CategoryTile(
             overflow = TextOverflow.Ellipsis,
             color = c.text,
         )
+    }
+}
+
+/** The book the person is in the middle of, with the play button that resumes it. */
+@Composable
+private fun ContinueCard(
+    book: Book,
+    progress: Float,
+    onClick: () -> Unit,
+    onPlay: () -> Unit,
+) {
+    val c = KtoobPalette.colors
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        padding = 12.dp,
+        onClick = onClick,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BookCover(
+                title = book.title,
+                author = book.author,
+                colorStart = book.colorStart,
+                colorEnd = book.colorEnd,
+                coverUrl = book.coverUrl,
+                modifier = Modifier.width(68.dp).height(86.dp),
+                corner = 14.dp,
+                compact = true,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    book.title,
+                    fontFamily = Cairo,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = c.text,
+                )
+                Text(
+                    "استماع · ${book.readingMinutes} دقيقة متبقية",
+                    fontFamily = Cairo,
+                    fontSize = 11.sp,
+                    color = c.muted,
+                )
+                Spacer(Modifier.height(10.dp))
+                HairlineProgress(progress)
+            }
+            Spacer(Modifier.width(12.dp))
+            Box(
+                Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(c.yellow)
+                    .clickable { onPlay() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = c.onYellow, modifier = Modifier.size(24.dp))
+            }
+        }
+    }
+}
+
+/**
+ * A podcast on the home screen. Deliberately wider than a book card: the whole row is
+ * the card, so a cover, a line about the show and the episode count all fit. One
+ * episode or many reads the same here; the count line says which.
+ */
+@Composable
+private fun PodcastWideCard(
+    podcast: Podcast,
+    onClick: () -> Unit,
+    onPlay: () -> Unit,
+) {
+    val c = KtoobPalette.colors
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        padding = 12.dp,
+        onClick = onClick,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(88.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Brush.linearGradient(listOf(Color(podcast.colorStart), Color(podcast.colorEnd)))),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (podcast.coverUrl != null) {
+                    coil.compose.AsyncImage(
+                        model = podcast.coverUrl,
+                        contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(14.dp, 26.dp, 18.dp).forEach { barHeight ->
+                            Box(
+                                Modifier
+                                    .width(5.dp)
+                                    .height(barHeight)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(Color.White.copy(alpha = 0.9f)),
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    podcast.title,
+                    fontFamily = Cairo,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = c.text,
+                    maxLines = 2,
+                )
+                if (podcast.description.isNotBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        podcast.description,
+                        fontFamily = Cairo,
+                        fontSize = 11.sp,
+                        lineHeight = 17.sp,
+                        color = c.muted,
+                        maxLines = 2,
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    if (podcast.singleEpisode) "حلقة واحدة" else "${podcast.episodes.size} حلقات",
+                    fontFamily = Cairo,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = c.muted,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(c.yellow)
+                    .clickable { onPlay() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = c.onYellow, modifier = Modifier.size(24.dp))
+            }
+        }
     }
 }

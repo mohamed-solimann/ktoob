@@ -79,3 +79,55 @@ fun List<Highlight>.markAt(offset: Int): Highlight? {
     val ranged = firstOrNull { !it.isWholeParagraph && offset >= it.start && offset < it.end }
     return ranged ?: firstOrNull { it.isWholeParagraph }
 }
+
+/** One episode of a podcast. A podcast can have one episode or many. */
+data class Episode(
+    val id: String,
+    val title: String,
+    val audioUrl: String,
+    val durationMs: Long = 0L,
+)
+
+/**
+ * A podcast the dashboard publishes. [episodes] is never empty for a podcast that
+ * should appear: a single-episode podcast is just a list of one, and the home card
+ * plays it straight away instead of opening a list.
+ */
+data class Podcast(
+    val id: String,
+    val title: String,
+    val description: String,
+    val coverUrl: String?,
+    val colorStart: Long,
+    val colorEnd: Long,
+    val episodes: List<Episode>,
+) {
+    val singleEpisode: Boolean get() = episodes.size == 1
+}
+
+/**
+ * The order the home screen draws its sections in. The dashboard writes this list;
+ * an unknown or missing key falls back to [DEFAULT_HOME_SECTIONS], so an older or
+ * half-written library can never leave the home screen empty.
+ */
+object HomeSections {
+    const val FEATURED = "featured"
+    const val CONTINUE = "continue"
+    const val AUTHORS = "authors"
+    const val CATEGORIES = "categories"
+    const val PODCASTS = "podcasts"
+    /** A category row, written as "category:<name>". */
+    const val CATEGORY_PREFIX = "category:"
+
+    val DEFAULT_HOME_SECTIONS = listOf(
+        FEATURED,
+        CONTINUE,
+        "${CATEGORY_PREFIX}تطوير ذات",
+        "${CATEGORY_PREFIX}عادات",
+        "${CATEGORY_PREFIX}إنتاجية",
+        "${CATEGORY_PREFIX}علم نفس",
+        "${CATEGORY_PREFIX}أعمال",
+        AUTHORS,
+        CATEGORIES,
+    )
+}

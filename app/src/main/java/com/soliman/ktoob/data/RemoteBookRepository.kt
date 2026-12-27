@@ -23,6 +23,39 @@ class RemoteBookRepository(private val context: Context) {
         if (!cacheFile.exists()) null else parseLibraryJson(cacheFile.readText())
     }.getOrNull()?.takeIf { it.isNotEmpty() }
 
+    /** The last copy kept on disk, as a full feed. */
+    fun cachedFeed(): LibraryFeed? = runCatching {
+        if (!cacheFile.exists()) null else feedOf(cacheFile.readText())
+    }.getOrNull()?.takeIf { it.books.isNotEmpty() }
+
+    /** The live document, as a full feed: books, podcasts and the home section order. */
+    suspend fun fetchFeed(): LibraryFeed? = withContext(Dispatchers.IO) {
+        runCatching {
+            val conn = (URL(LIBRARY_URL).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 8_000
+                readTimeout = 15_000
+                requestMethod = "GET"
+                setRequestProperty("accept", "application/json")
+                setRequestProperty("cache-control", "no-cache")
+            }
+            val text = conn.inputStream.bufferedReader().use { it.readText() }
+            conn.disconnect()
+            val feed = feedOf(text)
+            if (feed.books.isEmpty()) {
+                null
+            } else {
+                runCatching { cacheFile.writeText(text) }
+                feed
+            }
+        }.getOrNull()
+    }
+
+    private fun feedOf(raw: String) = LibraryFeed(
+        books = parseLibraryJson(raw),
+        podcasts = parsePodcasts(raw),
+        homeSections = parseHomeSections(raw),
+    )
+
     suspend fun fetch(): List<Book>? = withContext(Dispatchers.IO) {
         runCatching {
             val conn = (URL(LIBRARY_URL).openConnection() as HttpURLConnection).apply {
@@ -49,6 +82,17 @@ class RemoteBookRepository(private val context: Context) {
         const val LIBRARY_URL = "https://ktoob.mohamed-solimann01.workers.dev/api/library"
     }
 }
+
+/**
+ * Everything the dashboard publishes that the home screen needs: the books, the
+ * podcasts, and the order of the home sections. They travel together because they
+ * come from one JSON document.
+ */
+data class LibraryFeed(
+    val books: List<Book>,
+    val podcasts: List<Podcast> = emptyList(),
+    val homeSections: List<String> = HomeSections.DEFAULT_HOME_SECTIONS,
+)
 
 /** Maps the dashboard's JSON to the models the screens use. */
 internal fun parseLibraryJson(raw: String): List<Book> {
@@ -98,6 +142,71 @@ internal fun parseLibraryJson(raw: String): List<Book> {
                 authorPhotoUrl = o.optString("authorPhoto").takeIf { it.startsWith("http") },
                 audioUrls = audioUrls,
                 audioTitles = audioTitles,
+            )
+        )
+    }
+    return out
+}
+
+/**
+ * The home section order the dashboard saved. Anything unrecognised is dropped and
+ * the rest is kept, so a typo in one row cannot reorder the others or blank the page.
+ */
+internal fun parseHomeSections(raw: String): List<String> {
+    val root = runCatching { JSONObject(raw) }.getOrNull() ?: return HomeSections.DEFAULT_HOME_SECTIONS
+    val arr = root.optJSONArray("homeSections") ?: return HomeSections.DEFAULT_HOME_SECTIONS
+    val known = listOf(
+        HomeSections.FEATURED, HomeSections.CONTINUE,
+        HomeSections.AUTHORS, HomeSections.CATEGORIES, HomeSections.PODCASTS,
+    )
+    val out = ArrayList<String>()
+    for (i in 0 until arr.length()) {
+        val key = arr.optString(i).trim()
+        if (key.isBlank()) continue
+        val ok = key in known || key.startsWith(HomeSections.CATEGORY_PREFIX)
+        if (ok && key !in out) out.add(key)
+    }
+    return out.ifEmpty { HomeSections.DEFAULT_HOME_SECTIONS }
+}
+
+/** Podcasts, each with its episodes. A podcast with no playable episode is skipped. */
+internal fun parsePodcasts(raw: String): List<Podcast> {
+    val root = runCatching { JSONObject(raw) }.getOrNull() ?: return emptyList()
+    val arr = root.optJSONArray("podcasts") ?: return emptyList()
+    val out = ArrayList<Podcast>()
+    for (i in 0 until arr.length()) {
+        val o = arr.optJSONObject(i) ?: continue
+        val id = o.optString("id")
+        val title = o.optString("title")
+        if (id.isBlank() || title.isBlank()) continue
+        val eps = o.optJSONArray("episodes")
+        val episodes = ArrayList<Episode>()
+        if (eps != null) {
+            for (j in 0 until eps.length()) {
+                val e = eps.optJSONObject(j) ?: continue
+                val url = e.optString("audio")
+                if (!url.startsWith("http")) continue
+                episodes.add(
+                    Episode(
+                        id = e.optString("id").ifBlank { "e${j + 1}" },
+                        title = e.optString("title").ifBlank { title },
+                        audioUrl = url,
+                        durationMs = (e.optDouble("durationMs", 0.0) * 1).toLong(),
+                    )
+                )
+            }
+        }
+        if (episodes.isEmpty()) continue
+        val (start, end) = plateFor(id)
+        out.add(
+            Podcast(
+                id = id,
+                title = title,
+                description = o.optString("description"),
+                coverUrl = o.optString("cover").takeIf { it.startsWith("http") },
+                colorStart = start,
+                colorEnd = end,
+                episodes = episodes,
             )
         )
     }

@@ -55,6 +55,9 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.MoreExecutors
 import com.soliman.ktoob.data.Book
+import com.soliman.ktoob.data.Episode
+import com.soliman.ktoob.data.HomeSections
+import com.soliman.ktoob.data.Podcast
 import com.soliman.ktoob.data.RemoteBookRepository
 import com.soliman.ktoob.data.SampleLibrary
 import com.soliman.ktoob.playback.KtoobPlaybackService
@@ -73,6 +76,7 @@ import com.soliman.ktoob.ui.screens.ExploreScreen
 import com.soliman.ktoob.ui.screens.HomeScreen
 import com.soliman.ktoob.ui.screens.LibraryScreen
 import com.soliman.ktoob.ui.screens.PlayerScreen
+import com.soliman.ktoob.ui.screens.PodcastScreen
 import com.soliman.ktoob.ui.screens.ProfileScreen
 import com.soliman.ktoob.ui.screens.ReaderScreen
 import com.soliman.ktoob.ui.screens.SettingsScreen
@@ -98,6 +102,7 @@ sealed interface Route {
     data class Book(val id: String) : Route
     data class Player(val id: String) : Route
     data class Reader(val id: String) : Route
+    data class Podcast(val id: String) : Route
 }
 
 /** Small holder for the media session connection and its latest state. */
@@ -174,6 +179,29 @@ suspend fun downloadBook(context: Context, book: Book): Boolean = withContext(Di
     }.getOrDefault(false)
 }
 
+/**
+ * Plays one podcast episode. A podcast with a single episode never needs a list, so
+ * the home card calls this straight away; a show with many opens the episode list and
+ * each row calls it with its own episode.
+ */
+fun playEpisode(hub: PlayerHub, podcast: Podcast, episode: Episode) {
+    val controller = hub.controller ?: return
+    hub.currentBookId = "ep:${episode.id}"
+    val item = MediaItem.Builder()
+        .setUri(episode.audioUrl)
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(episode.title)
+                .setArtist(podcast.title)
+                .setAlbumTitle(podcast.title)
+                .build()
+        )
+        .build()
+    controller.setMediaItems(listOf(item))
+    controller.prepare()
+    controller.play()
+}
+
 fun playBook(context: Context, hub: PlayerHub, book: Book) {
     hub.currentBookId = book.id
     val controller = hub.controller ?: return
@@ -211,11 +239,23 @@ fun KtoobApp() {
     val context = LocalContext.current
     val repository = remember { RemoteBookRepository(context) }
     var books by remember { mutableStateOf(SampleLibrary.books) }
+    // The dashboard also publishes the podcasts and the home section order; both come
+    // from the same document as the books, so they load and refresh together.
+    var podcasts by remember { mutableStateOf<List<Podcast>>(emptyList()) }
+    var homeSections by remember { mutableStateOf(HomeSections.DEFAULT_HOME_SECTIONS) }
     var refreshing by remember { mutableStateOf(false) }
     var refreshMessage by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
-        repository.cached()?.let { books = it }
-        repository.fetch()?.let { books = it }
+        repository.cachedFeed()?.let { feed ->
+            books = feed.books
+            podcasts = feed.podcasts
+            homeSections = feed.homeSections
+        }
+        repository.fetchFeed()?.let { feed ->
+            books = feed.books
+            podcasts = feed.podcasts
+            homeSections = feed.homeSections
+        }
     }
     val stack = remember { mutableStateListOf<Route>(Route.Home) }
     val current = stack.last()
@@ -300,6 +340,14 @@ fun KtoobApp() {
                         open(Route.Player(id))
                     },
                     onSearch = { switchTab(Route.Explore) },
+                    podcasts = podcasts,
+                    sections = homeSections,
+                    onOpenPodcast = { id ->
+                        val pod = podcasts.firstOrNull { it.id == id }
+                        if (pod != null && pod.singleEpisode) playEpisode(hub, pod, pod.episodes.first())
+                        else open(Route.Podcast(id))
+                    },
+                    onPlayEpisode = { pod, ep -> playEpisode(hub, pod, ep) },
                     listState = homeListState,
                     refreshing = refreshing,
                     onRefresh = {
@@ -307,10 +355,12 @@ fun KtoobApp() {
                             refreshing = true
                             refreshMessage = null
                             scope.launch {
-                                val fresh = repository.fetch()
+                                val fresh = repository.fetchFeed()
                                 refreshing = false
                                 if (fresh != null) {
-                                    books = fresh
+                                    books = fresh.books
+                                    podcasts = fresh.podcasts
+                                    homeSections = fresh.homeSections
                                 } else {
                                     refreshMessage = "مش قادر أجيب آخر تحديث دلوقتي. الكتب اللي تحت دي آخر نسخة محفوظة على الموبايل."
                                 }
@@ -476,6 +526,22 @@ fun KtoobApp() {
                         downloaded = downloaded,
                         onRead = { open(Route.Reader(book.id)) },
                     )
+                }
+
+                is Route.Podcast -> {
+                    val pod = podcasts.firstOrNull { it.id == r.id }
+                    if (pod == null) {
+                        goBack()
+                    } else {
+                        PodcastScreen(
+                            podcast = pod,
+                            playingEpisodeId = hub.currentBookId
+                                ?.takeIf { it.startsWith("ep:") }
+                                ?.removePrefix("ep:"),
+                            onPlay = { ep -> playEpisode(hub, pod, ep) },
+                            onBack = { goBack() },
+                        )
+                    }
                 }
 
                 is Route.Reader -> {

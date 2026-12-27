@@ -45,6 +45,7 @@ import com.soliman.ktoob.ui.screens.ActivitiesScreen
 import com.soliman.ktoob.ui.screens.BookScreen
 import com.soliman.ktoob.ui.screens.ExploreScreen
 import com.soliman.ktoob.ui.screens.HomeScreen
+import com.soliman.ktoob.ui.screens.PodcastScreen
 import com.soliman.ktoob.ui.screens.LibraryScreen
 import com.soliman.ktoob.ui.screens.PlayerScreen
 import com.soliman.ktoob.ui.screens.ReaderScreen
@@ -1040,6 +1041,96 @@ class ScreenshotTest {
             accountName = "محمد سليمان",
             onOpenAccount = {},
             onBack = {},
+        )
+    }
+
+    /** A podcast the dashboard would publish: one show with many episodes, one with a single episode. */
+    private val demoPodcasts = listOf(
+        com.soliman.ktoob.data.Podcast(
+            id = "pod-1",
+            title = "كلام في الكتب",
+            description = "حلقة كل أسبوع عن كتاب، بصوت واحد وحكاية واحدة.",
+            coverUrl = null,
+            colorStart = 0xFF2C3E50,
+            colorEnd = 0xFF8E9EAB,
+            episodes = listOf(
+                com.soliman.ktoob.data.Episode("ep-1", "الحلقة ١: العادات الذرية", "https://example.com/1.mp3", 1_800_000L),
+                com.soliman.ktoob.data.Episode("ep-2", "الحلقة ٢: من صفر إلى واحد", "https://example.com/2.mp3", 2_400_000L),
+                com.soliman.ktoob.data.Episode("ep-3", "الحلقة ٣: الأب الغني", "https://example.com/3.mp3", 1_500_000L),
+            ),
+        ),
+        com.soliman.ktoob.data.Podcast(
+            id = "pod-2",
+            title = "حلقة واحدة عن التظليل",
+            description = "حلقة قصيرة واحدة، تخلص في قعدة.",
+            coverUrl = null,
+            colorStart = 0xFF6D4C41,
+            colorEnd = 0xFFD7A86E,
+            episodes = listOf(
+                com.soliman.ktoob.data.Episode("ep-9", "ازاي تقرا وتعلّم", "https://example.com/9.mp3", 900_000L),
+            ),
+        ),
+    )
+
+    @Test
+    fun homeWithPodcastsAndCustomOrder() = shot("13_home_podcasts") {
+        HomeScreen(
+            books = books,
+            continueBook = books.first(),
+            continueProgress = 0.42f,
+            selectedCategory = "الكل",
+            onCategory = {},
+            onOpenBook = {},
+            onPlay = {},
+            onSearch = {},
+            podcasts = demoPodcasts,
+            // The dashboard moved بودكاست up, just under the featured book.
+            sections = listOf(
+                com.soliman.ktoob.data.HomeSections.FEATURED,
+                com.soliman.ktoob.data.HomeSections.PODCASTS,
+                com.soliman.ktoob.data.HomeSections.CONTINUE,
+                "category:تطوير ذات",
+                com.soliman.ktoob.data.HomeSections.AUTHORS,
+                com.soliman.ktoob.data.HomeSections.CATEGORIES,
+            ),
+        )
+    }
+
+    @Test
+    fun podcastWithManyEpisodes() = shot("13_podcast_episodes") {
+        PodcastScreen(podcast = demoPodcasts[0], onPlay = {}, onBack = {})
+    }
+
+    @Test
+    fun podcastWithOneEpisode() = shot("13_podcast_single") {
+        PodcastScreen(podcast = demoPodcasts[1], onPlay = {}, onBack = {})
+    }
+
+    @Test
+    fun homeOrderAndPodcastsAreParsedFromThePayload() {
+        val raw = """
+            {
+              "books": [],
+              "homeSections": ["podcasts", "category:عادات", "nonsense", "authors"],
+              "podcasts": [
+                {"id":"p1","title":"شو","description":"د","cover":null,
+                 "episodes":[{"id":"e1","title":"حلقة","audio":"https://x/1.mp3","durationMs":60000}]},
+                {"id":"p2","title":"بلا حلقات","episodes":[]}
+              ]
+            }
+        """.trimIndent()
+        val sections = com.soliman.ktoob.data.parseHomeSections(raw)
+        org.junit.Assert.assertEquals(
+            listOf("podcasts", "category:عادات", "authors"),
+            sections,
+        )
+        val pods = com.soliman.ktoob.data.parsePodcasts(raw)
+        org.junit.Assert.assertEquals("one show has a playable episode", 1, pods.size)
+        org.junit.Assert.assertTrue("that show is a single-episode show", pods[0].singleEpisode)
+        org.junit.Assert.assertEquals("p2 has no episode and is dropped", "p1", pods[0].id)
+        org.junit.Assert.assertEquals(
+            com.soliman.ktoob.data.HomeSections.DEFAULT_HOME_SECTIONS,
+            com.soliman.ktoob.data.parseHomeSections("""{"books":[]}"""),
         )
     }
 
