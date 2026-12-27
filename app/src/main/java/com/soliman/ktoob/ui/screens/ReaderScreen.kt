@@ -82,12 +82,6 @@ fun ReaderScreen(
     onListen: () -> Unit,
     onFontScale: (Float) -> Unit = {},
     highlights: List<Highlight> = emptyList(),
-    // Every book's marks, so the list can reach marks in other books too.
-    otherBooks: List<BookMarks> = emptyList(),
-    // Set when the person arrived here by tapping a mark in another book.
-    jumpTarget: Highlight? = null,
-    onJumpHandled: () -> Unit = {},
-    onOpenBookAt: (String, Highlight) -> Unit = { _, _ -> },
     onSaveHighlight: (Int, Int, Int, Int, String, String?) -> Unit = { _, _, _, _, _, _ -> },
     onRemoveHighlight: (Int, Int, Int, Int) -> Unit = { _, _, _, _ -> },
     previewSelection: IntRange? = null,
@@ -128,17 +122,6 @@ fun ReaderScreen(
                 (scrolled / total).coerceIn(0f, 1f)
             }
         }
-    }
-
-    // Arriving from a mark in another book: land on it and make it obvious.
-    LaunchedEffect(jumpTarget, book.id) {
-        val mark = jumpTarget ?: return@LaunchedEffect
-        val slot = paragraphSlots[mark.section to mark.paragraph] ?: return@LaunchedEffect
-        listState.scrollToItem(slot, scrollOffset = -140)
-        flash = MarkTarget(mark.section, mark.paragraph, mark.start, mark.end, mark)
-        onJumpHandled()
-        delay(2400)
-        flash = null
     }
 
     KtoobBackdrop {
@@ -212,29 +195,19 @@ fun ReaderScreen(
                 }
             }
             if (drawerOpen) {
-                val groups = buildList {
-                    add(BookMarks(book, highlights.sortedWith(byReadingOrder)))
-                    otherBooks
-                        .filter { it.book.id != book.id && it.marks.isNotEmpty() }
-                        .forEach { add(BookMarks(it.book, it.marks.sortedWith(byReadingOrder))) }
-                }
                 HighlightsDrawer(
-                    groups = groups,
-                    currentBookId = book.id,
-                    onPick = { group, mark ->
+                    book = book,
+                    marks = highlights.sortedWith(byReadingOrder),
+                    onPick = { mark ->
                         drawerOpen = false
-                        if (group.book.id == book.id) {
-                            val slot = paragraphSlots[mark.section to mark.paragraph]
-                            if (slot != null) {
-                                scope.launch {
-                                    listState.animateScrollToItem(slot, scrollOffset = -140)
-                                    flash = MarkTarget(mark.section, mark.paragraph, mark.start, mark.end, mark)
-                                    delay(2400)
-                                    flash = null
-                                }
+                        val slot = paragraphSlots[mark.section to mark.paragraph]
+                        if (slot != null) {
+                            scope.launch {
+                                listState.animateScrollToItem(slot, scrollOffset = -140)
+                                flash = MarkTarget(mark.section, mark.paragraph, mark.start, mark.end, mark)
+                                delay(2400)
+                                flash = null
                             }
-                        } else {
-                            onOpenBookAt(group.book.id, mark)
                         }
                     },
                     onClose = { drawerOpen = false },
@@ -461,25 +434,22 @@ fun ReaderScreen(
     }
 }
 
-/** A book and the marks saved in it, for the list. */
-data class BookMarks(val book: Book, val marks: List<Highlight>)
-
 /** Reading order: section, then paragraph, then the start of the range. */
 private val byReadingOrder = compareBy<Highlight>({ it.section }, { it.paragraph }, { it.start })
 
 /**
- * Every mark, grouped by book with the book being read first, in reading order.
+ * Every mark in the book being read, in reading order.
  * A row shows the mark's colour, the words it covers and its note underneath.
  */
 @Composable
 private fun HighlightsDrawer(
-    groups: List<BookMarks>,
-    currentBookId: String,
-    onPick: (BookMarks, Highlight) -> Unit,
+    book: Book,
+    marks: List<Highlight>,
+    onPick: (Highlight) -> Unit,
     onClose: () -> Unit,
 ) {
     val c = KtoobPalette.colors
-    val total = groups.sumOf { it.marks.size }
+    val total = marks.size
     Box(Modifier.fillMaxSize().zIndex(3f)) {
         Box(
             Modifier
@@ -546,7 +516,7 @@ private fun HighlightsDrawer(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        "لا توجد تظليلات في مكتبتك بعد",
+                        "لا توجد تظليلات في هذا الكتاب بعد",
                         fontFamily = Cairo,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.5.sp,
@@ -567,70 +537,58 @@ private fun HighlightsDrawer(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    groups.forEach { group ->
-                        item(key = "book-${group.book.id}") {
-                            Text(
-                                group.book.title,
-                                fontFamily = Amiri,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = c.muted,
-                                modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
+                    items(marks.size) { index ->
+                        val mark = marks[index]
+                        val paragraph = book.sections.getOrNull(mark.section)
+                            ?.paragraphs?.getOrNull(mark.paragraph).orEmpty()
+                        val raw = if (mark.isWholeParagraph) {
+                            paragraph
+                        } else {
+                            paragraph.substring(
+                                mark.start.coerceIn(0, paragraph.length),
+                                mark.end.coerceIn(0, paragraph.length),
                             )
-                        }
-                        items(group.marks.size) { index ->
-                            val mark = group.marks[index]
-                            val paragraph = group.book.sections.getOrNull(mark.section)
-                                ?.paragraphs?.getOrNull(mark.paragraph).orEmpty()
-                            val raw = if (mark.isWholeParagraph) {
-                                paragraph
-                            } else {
-                                paragraph.substring(
-                                    mark.start.coerceIn(0, paragraph.length),
-                                    mark.end.coerceIn(0, paragraph.length),
-                                )
-                            }.trim()
-                            val note = mark.note?.trim().orEmpty()
-                            Row(
+                        }.trim()
+                        val note = mark.note?.trim().orEmpty()
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (c.isDark) Color(0x14FFFFFF) else Color(0x0F000000))
+                                .tapSurface { onPick(mark) }
+                                .padding(12.dp)
+                                .testTag("drawer-row-$index"),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Box(
                                 Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(if (c.isDark) Color(0x14FFFFFF) else Color(0x0F000000))
-                                    .tapSurface { onPick(group, mark) }
-                                    .padding(12.dp)
-                                    .testTag("drawer-row-${group.book.id}-$index"),
-                                verticalAlignment = Alignment.Top,
-                            ) {
-                                Box(
-                                    Modifier
-                                        .width(4.dp)
-                                        .height(38.dp)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(markerColor(mark.color)),
+                                    .width(4.dp)
+                                    .height(38.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(markerColor(mark.color)),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    preview(raw, 60),
+                                    fontFamily = Cairo,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    lineHeight = 19.sp,
+                                    color = c.text,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
-                                Spacer(Modifier.width(10.dp))
-                                Column {
+                                if (note.isNotEmpty()) {
+                                    Spacer(Modifier.height(4.dp))
                                     Text(
-                                        if (raw.length > 60) raw.take(60) + "…" else raw,
+                                        preview(note, 50),
                                         fontFamily = Cairo,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                        lineHeight = 19.sp,
-                                        color = c.text,
-                                        maxLines = 2,
+                                        fontSize = 11.5.sp,
+                                        color = c.muted,
+                                        maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
-                                    if (note.isNotEmpty()) {
-                                        Spacer(Modifier.height(4.dp))
-                                        Text(
-                                            if (note.length > 50) note.take(50) + "…" else note,
-                                            fontFamily = Cairo,
-                                            fontSize = 11.5.sp,
-                                            color = c.muted,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
                                 }
                             }
                         }
@@ -639,6 +597,15 @@ private fun HighlightsDrawer(
             }
         }
     }
+}
+
+/** The first words of a passage, cut at a word rather than mid-word. */
+private fun preview(text: String, max: Int): String {
+    if (text.length <= max) return text
+    val cut = text.take(max)
+    val space = cut.lastIndexOf(' ')
+    val kept = if (space > max / 2) cut.take(space) else cut
+    return kept.trimEnd().trimEnd('،', '؛', ',') + "…"
 }
 
 /** The colours a passage can be marked with, in the palette's own family. */
