@@ -115,6 +115,7 @@ class ScreenshotTest {
             onOpenBook = {},
             onPlay = {},
             onSearch = {},
+            carouselIntervalMs = 0,
         )
     }
 

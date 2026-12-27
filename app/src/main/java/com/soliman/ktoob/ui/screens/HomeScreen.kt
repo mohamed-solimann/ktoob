@@ -19,6 +19,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +40,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import com.soliman.ktoob.data.Book
 import com.soliman.ktoob.data.Episode
 import com.soliman.ktoob.data.HomeSections
@@ -87,12 +92,16 @@ fun HomeScreen(
     onOpenPodcast: (String) -> Unit = {},
     onPlayEpisode: (Podcast, Episode) -> Unit = { _, _ -> },
     listState: LazyListState = rememberLazyListState(),
+    carouselIntervalMs: Long = 5000L,
     refreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     refreshMessage: String? = null,
 ) {
     val c = KtoobPalette.colors
-    val featured = books.firstOrNull { it.featured } ?: books.firstOrNull()
+    // The banner cards at the top are the books marked "مميز" in the dashboard, in the
+    // order the library gives them. With none marked the first book stands in, so the
+    // top of the screen is never empty.
+    val featuredBooks = books.filter { it.featured }.ifEmpty { listOfNotNull(books.firstOrNull()) }
     // The dashboard can split the podcasts into several rows and give each row its own
     // card style. A library that predates that, or one where every row was deleted,
     // still gets one row holding every show.
@@ -115,14 +124,28 @@ fun HomeScreen(
                 ) {
                     BrandMark(size = 38.dp)
                     Spacer(Modifier.width(8.dp))
-                    Text(
-                        "ktoob",
-                        fontFamily = Cairo,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 19.sp,
-                        maxLines = 1,
-                        color = c.text,
-                    )
+                    Column {
+                        Text(
+                            "ktoob",
+                            fontFamily = Cairo,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 19.sp,
+                            lineHeight = 21.sp,
+                            maxLines = 1,
+                            color = c.text,
+                        )
+                        // The Arabic name sits right under the wordmark.
+                        Text(
+                            "كتووب",
+                            fontFamily = Cairo,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 9.sp,
+                            lineHeight = 10.sp,
+                            letterSpacing = 1.2.sp,
+                            maxLines = 1,
+                            color = c.muted,
+                        )
+                    }
                     Spacer(Modifier.width(10.dp))
                     HomeSearchBar(modifier = Modifier.weight(1f), onClick = onSearch)
                     Spacer(Modifier.width(8.dp))
@@ -159,8 +182,13 @@ fun HomeScreen(
             // (no featured book yet, no podcasts uploaded yet) simply draws nothing.
             sections.forEach { key ->
                 when {
-                    key == HomeSections.FEATURED && featured != null -> item {
-                        FeaturedCard(featured, onClick = { onOpenBook(featured.id) }, onPlay = { onPlay(featured.id) })
+                    key == HomeSections.FEATURED && featuredBooks.isNotEmpty() -> item {
+                        FeaturedCarousel(
+                            books = featuredBooks,
+                            intervalMs = carouselIntervalMs,
+                            onOpenBook = onOpenBook,
+                            onPlay = onPlay,
+                        )
                     }
 
                     key == HomeSections.CONTINUE && continueBook != null -> {
@@ -289,56 +317,150 @@ private fun BrandMark(size: androidx.compose.ui.unit.Dp = 42.dp) {
     )
 }
 
+// The five banner cards at the top of the home screen. They swap on their own every
+// few seconds and stop while a finger is on them, so nothing is yanked away mid-read.
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun FeaturedCard(book: Book, onClick: () -> Unit, onPlay: () -> Unit) {
+private fun FeaturedCarousel(
+    books: List<Book>,
+    intervalMs: Long,
+    onOpenBook: (String) -> Unit,
+    onPlay: (String) -> Unit,
+) {
     val c = KtoobPalette.colors
-    GlassCard(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-        padding = 14.dp,
-        corner = 30.dp,
-        onClick = onClick,
-    ) {
-        Box {
-            BookCover(
-                title = book.title,
-                author = book.author,
-                colorStart = book.colorStart,
-                colorEnd = book.colorEnd,
-                coverUrl = book.coverUrl,
-                modifier = Modifier.fillMaxWidth().height(230.dp),
-                corner = 22.dp,
-                showMark = false,
-            )
-            Box(
-                Modifier
-                    .padding(14.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.35f))
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            ) {
-                Text("ملخص الأسبوع", fontFamily = Cairo, fontSize = 11.sp, color = Color.White)
+    val state = rememberPagerState(pageCount = { books.size })
+    LaunchedEffect(books.size, intervalMs) {
+        if (books.size < 2 || intervalMs <= 0L) return@LaunchedEffect
+        while (true) {
+            delay(intervalMs)
+            if (!state.isScrollInProgress) {
+                state.animateScrollToPage((state.currentPage + 1) % books.size)
             }
         }
-        Spacer(Modifier.height(14.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    }
+    Column {
+        HorizontalPager(
+            state = state,
+            modifier = Modifier.testTag("featured-pager"),
+        ) { page ->
+            val book = books[page]
+            // One card at a time, with the same margins as the rest of the screen, so
+            // nothing of the next card leaks in at the edge.
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                FeaturedBannerCard(
+                    book = book,
+                    onClick = { onOpenBook(book.id) },
+                    onPlay = { onPlay(book.id) },
+                )
+            }
+        }
+        if (books.size > 1) {
+            Spacer(Modifier.height(10.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(books.size) { i ->
+                    val on = i == state.currentPage
+                    Box(
+                        Modifier
+                            .padding(horizontal = 3.dp)
+                            .height(6.dp)
+                            .width(if (on) 18.dp else 6.dp)
+                            .clip(CircleShape)
+                            .background(if (on) c.yellow else c.muted.copy(alpha = 0.3f)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+// A wide banner: the artwork fills the card and the words sit on it, the way the
+// reference card the user sent is built.
+@Composable
+private fun FeaturedBannerCard(book: Book, onClick: () -> Unit, onPlay: () -> Unit) {
+    val c = KtoobPalette.colors
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(1080f / 647f)
+            .clip(RoundedCornerShape(24.dp))
+            .tapSurface(onClick),
+    ) {
+        BookCover(
+            title = book.title,
+            author = book.author,
+            colorStart = book.colorStart,
+            colorEnd = book.colorEnd,
+            coverUrl = book.coverUrl,
+            modifier = Modifier.fillMaxSize(),
+            corner = 24.dp,
+            showMark = false,
+            showTitle = false,
+        )
+        // The words sit on the artwork, so a soft shadow under them keeps them readable
+        // whatever the cover looks like.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.35f to Color.Transparent,
+                        0.72f to Color.Black.copy(alpha = 0.3f),
+                        1f to Color.Black.copy(alpha = 0.78f),
+                    )
+                )
+        )
+        Row(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
             Column(Modifier.weight(1f)) {
-                Text(book.title, fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 19.sp, color = c.text)
+                Text(
+                    book.title,
+                    fontFamily = Cairo,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    lineHeight = 27.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    color = Color.White,
+                )
+                // The details he writes for the book in the dashboard ride on the card.
+                if (book.tagline.isNotBlank()) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        book.tagline,
+                        fontFamily = Cairo,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = Color.White.copy(alpha = 0.92f),
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
                 Text(
                     "${book.author} · ${book.readingMinutes} دقيقة قراءة",
                     fontFamily = Cairo,
                     fontSize = 12.sp,
-                    color = c.muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = Color.White.copy(alpha = 0.85f),
                 )
             }
+            Spacer(Modifier.width(12.dp))
             Box(
                 Modifier
-                    .size(52.dp)
+                    .size(46.dp)
                     .clip(CircleShape)
                     .background(c.yellow)
                     .clickable { onPlay() },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Headphones, contentDescription = null, tint = c.onYellow, modifier = Modifier.size(26.dp))
+                Icon(Icons.Rounded.Headphones, contentDescription = null, tint = c.onYellow, modifier = Modifier.size(24.dp))
             }
         }
     }
