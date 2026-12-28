@@ -47,6 +47,7 @@ import com.soliman.ktoob.ui.screens.ExploreScreen
 import com.soliman.ktoob.ui.screens.HomeScreen
 import com.soliman.ktoob.ui.screens.PodcastScreen
 import com.soliman.ktoob.ui.screens.LibraryScreen
+import com.soliman.ktoob.data.sectionSentenceRanges
 import com.soliman.ktoob.ui.components.MiniPlayerBar
 import com.soliman.ktoob.ui.screens.PlayerScreen
 import com.soliman.ktoob.ui.screens.ReaderScreen
@@ -299,6 +300,29 @@ class ScreenshotTest {
                 Highlight(section = 0, paragraph = 1, color = "green"),
             ),
         )
+    }
+
+    @Test
+    fun readerFollowsTheVoice() {
+        val base = books.first { it.id == "cant-hurt-me" }
+        val first = base.sections.first()
+        val sentences = sectionSentenceRanges(first.paragraphs).size
+        // Three seconds a sentence is a made-up pace for this picture only; the real map
+        // comes from the recording itself.
+        val starts = (0 until sentences).map { it * 3_000L }
+        val timed = base.copy(
+            sections = listOf(first.copy(sentenceStarts = starts)) + base.sections.drop(1),
+        )
+        shot("24_reader_spoken") {
+            ReaderScreen(
+                book = timed,
+                fontScale = 1f,
+                onBack = {},
+                onListen = {},
+                spokenSection = 0,
+                spokenPositionMs = 3_000L * 2 + 400L,
+            )
+        }
     }
 
     @Test

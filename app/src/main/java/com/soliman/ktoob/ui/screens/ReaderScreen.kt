@@ -63,6 +63,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.soliman.ktoob.data.Book
+import com.soliman.ktoob.data.spokenSentenceIndex
+import com.soliman.ktoob.data.sectionSentenceRanges
 import com.soliman.ktoob.data.Highlight
 import com.soliman.ktoob.data.markAt
 import androidx.compose.ui.platform.testTag
@@ -85,6 +87,9 @@ fun ReaderScreen(
     fontScale: Float,
     onBack: () -> Unit,
     onListen: () -> Unit,
+    /** Which section is playing right now, and how far into it, for the reading marker. */
+    spokenSection: Int? = null,
+    spokenPositionMs: Long = 0L,
     onFontScale: (Float) -> Unit = {},
     highlights: List<Highlight> = emptyList(),
     onSaveHighlight: (Int, Int, Int, Int, String, String?) -> Unit = { _, _, _, _, _, _ -> },
@@ -391,6 +396,13 @@ fun ReaderScreen(
                                 val marks = highlights.filter {
                                     it.section == sectionIndex && it.paragraph == paragraphIndex
                                 }
+                                // The sentence the recording is on right now, when this
+                                // section was recorded sentence by sentence.
+                                val spokenHere: IntRange? = if (spokenSection == sectionIndex) {
+                                    val index = spokenSentenceIndex(section.sentenceStarts, spokenPositionMs)
+                                    val hit = index?.let { sectionSentenceRanges(section.paragraphs).getOrNull(it) }
+                                    if (hit != null && hit.first == paragraphIndex) hit.second else null
+                                } else null
                                 HighlightableText(
                                     text = paragraph,
                                     style = androidx.compose.ui.text.TextStyle(
@@ -400,7 +412,9 @@ fun ReaderScreen(
                                         lineHeight = (33 * fontScale).sp,
                                         color = c.text.copy(alpha = 0.93f),
                                     ),
-                                    ranges = marks.map { mark ->
+                                    ranges = listOfNotNull(
+                                        spokenHere?.let { it to c.yellow.copy(alpha = 0.28f) },
+                                    ) + marks.map { mark ->
                                         val range = if (mark.isWholeParagraph) {
                                             0..(paragraph.length - 1).coerceAtLeast(0)
                                         } else {

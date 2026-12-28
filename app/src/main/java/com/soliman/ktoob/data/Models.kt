@@ -4,6 +4,12 @@ package com.soliman.ktoob.data
 data class SummarySection(
     val heading: String,
     val paragraphs: List<String>,
+    /**
+     * When each sentence of this section starts in its recording, in milliseconds, in the
+     * order the sentences are read. Empty when the recording was not made sentence by
+     * sentence, and then nothing is highlighted while it plays.
+     */
+    val sentenceStarts: List<Long> = emptyList(),
 )
 
 /**

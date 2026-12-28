@@ -117,6 +117,7 @@ class PlayerHub {
     var speed by mutableStateOf(1f)
     var currentBookId by mutableStateOf<String?>(null)
     /** The title and the line under it of whatever is playing right now. */
+    var itemIndex by mutableStateOf(0)
     var title by mutableStateOf("")
     var subtitle by mutableStateOf("")
 }
@@ -149,6 +150,7 @@ fun rememberPlayerHub(): PlayerHub {
                 hub.isPlaying = c.isPlaying
                 hub.positionMs = c.currentPosition.coerceAtLeast(0L)
                 hub.durationMs = c.duration.coerceAtLeast(0L)
+                hub.itemIndex = c.currentMediaItemIndex.coerceAtLeast(0)
                 val meta = c.currentMediaItem?.mediaMetadata
                 hub.title = meta?.title?.toString().orEmpty()
                 hub.subtitle = meta?.artist?.toString().orEmpty()
@@ -570,6 +572,8 @@ fun KtoobApp() {
                             playBook(context, hub, book)
                             open(Route.Player(book.id))
                         },
+                        spokenSection = if (hub.currentBookId == book.id) hub.itemIndex else null,
+                        spokenPositionMs = if (hub.currentBookId == book.id) hub.positionMs else 0L,
                         onFontScale = { next ->
                             fontScale = next
                             store.readerScale = next
