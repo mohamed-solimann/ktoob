@@ -36,6 +36,11 @@ data class Book(
     val cardImageUrl: String? = null,
     /** Author portrait uploaded from the dashboard; null means the initial letter avatar. */
     val authorPhotoUrl: String? = null,
+    /**
+     * The lines of the «مناسب ل» card on the book page, written in the dashboard. Empty
+     * means the app writes them itself from the category, the tagline and the reading time.
+     */
+    val suitableFor: List<String> = emptyList(),
     /** Recordings uploaded from the dashboard, one per section that has one. */
     val audioUrls: List<String> = emptyList(),
     /** Headings for [audioUrls], in the same order. */

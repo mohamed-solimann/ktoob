@@ -614,6 +614,11 @@ function renderEditor() {
         <input type="text" id="f-tagline" value="${esc(draft.tagline || "")}" placeholder="سطر واحد بيوصف الكتاب">
       </div>
       <div class="field">
+        <label>مناسب لـ (سطر لكل نقطة — اختياري)</label>
+        <textarea id="f-suitable" rows="3" placeholder="لمن يشتغل على تطوير ذات">${esc((draft.suitableFor || []).join("\n"))}</textarea>
+        <div class="hint">كل سطر بيظهر كنقطة في كارت «مناسب ل» في صفحة الكتاب. لو سيبته فاضي، التطبيق يكتب النقط بنفسه من القسم والوصف ووقت القراءة.</div>
+      </div>
+      <div class="field">
         <label>الغلاف (٢:٣ — اختياري)</label>
         <div class="cover-pick">
           <div class="cover-preview" id="f-cover-preview">
@@ -661,6 +666,8 @@ function renderEditor() {
   $("f-title").addEventListener("input", (e) => { draft.title = e.target.value; });
   $("f-original").addEventListener("input", (e) => { draft.originalTitle = e.target.value; });
   $("f-tagline").addEventListener("input", (e) => { draft.tagline = e.target.value; });
+  const suitBox = $("f-suitable");
+  if (suitBox) suitBox.addEventListener("input", (e) => { draft.suitableFor = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean); });
   $("f-featured").addEventListener("change", (e) => { draft.featured = e.target.checked; });
   $("f-author").addEventListener("change", (e) => {
     draft.authorId = e.target.value;

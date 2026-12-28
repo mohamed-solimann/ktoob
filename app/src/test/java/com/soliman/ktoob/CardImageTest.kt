@@ -59,4 +59,17 @@ class CardImageTest {
         assertEquals("https://example.com/a.jpg", fitCardImage("https://example.com/a.jpg"))
         assertNull(fitCardImage(null))
     }
+
+    @Test
+    fun theSuitableLinesComeFromTheDashboard() {
+        val json = """
+            {"books":[
+              {"id":"a","title":"كتاب أ","tagline":"سطر",
+               "suitableFor":["لمن يبدأ من الصفر","لمن عنده ١٠ دقايق"],
+               "sections":[{"heading":"الفكرة الأساسية","text":"فقرة"}]}
+            ]}
+        """.trimIndent()
+        val books = parseLibraryJson(json)
+        assertEquals(listOf("لمن يبدأ من الصفر", "لمن عنده ١٠ دقايق"), books[0].suitableFor)
+    }
 }

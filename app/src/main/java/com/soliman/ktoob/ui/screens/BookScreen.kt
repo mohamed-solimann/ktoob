@@ -452,11 +452,15 @@ private fun SummaryBody(book: Book, fontScale: Float) {
 @Composable
 private fun SuitableCard(book: Book) {
     val c = KtoobPalette.colors
-    val rows = buildList {
-        if (book.category.isNotBlank()) add("لمن يشتغل على ${book.category}")
-        if (book.tagline.isNotBlank()) add(book.tagline)
-        add("لمن عنده ${book.readingMinutes} دقيقة قراءة")
-    }.filter { it.isNotBlank() }.take(3)
+    // What he writes for the book in the dashboard wins; without it the app writes the
+    // lines from the category, the tagline and the reading time.
+    val rows = book.suitableFor.filter { it.isNotBlank() }.take(6).ifEmpty {
+        buildList {
+            if (book.category.isNotBlank()) add("لمن يشتغل على ${book.category}")
+            if (book.tagline.isNotBlank()) add(book.tagline)
+            add("لمن عنده ${book.readingMinutes} دقيقة قراءة")
+        }.filter { it.isNotBlank() }.take(3)
+    }
     if (rows.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
         Column(

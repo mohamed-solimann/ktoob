@@ -147,6 +147,9 @@ internal fun parseLibraryJson(raw: String): List<Book> {
                 coverUrl = o.optString("cover").takeIf { it.startsWith("http") },
                 cardImageUrl = o.optString("cardImage").takeIf { it.startsWith("http") },
                 authorPhotoUrl = o.optString("authorPhoto").takeIf { it.startsWith("http") },
+                suitableFor = o.optJSONArray("suitableFor")?.let { arr ->
+                    (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
+                } ?: emptyList(),
                 audioUrls = audioUrls,
                 audioTitles = audioTitles,
             )

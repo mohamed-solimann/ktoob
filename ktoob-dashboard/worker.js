@@ -522,6 +522,7 @@ function normalizeLibrary(input) {
       categoryId: cleanText(b.categoryId, 60),
       category: cat ? cat.name : cleanText(b.category, 60),
       tagline: cleanText(b.tagline, 300),
+      suitableFor: (Array.isArray(b.suitableFor) ? b.suitableFor : []).map((x) => cleanText(x, 200)).filter(Boolean).slice(0, 6),
       cover: cleanUrl(b.cover),
       cardImage: cleanUrl(b.cardImage),
       featured: !!b.featured,
