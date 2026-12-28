@@ -1,0 +1,1293 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FED700">
+<title>ktoob — لوحة التحكم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --yellow:#FED700; --yellow-deep:#E9C400;
+  --ink:#14141A; --ink-2:#2A2A34;
+  --bg:#F4F2EC; --bg-2:#FFFFFF;
+  --text:#17171C; --muted:#6C6C78;
+  --line:rgba(20,20,26,.10);
+  --glass:rgba(255,255,255,.72);
+  --glass-line:rgba(255,255,255,.65);
+  --shadow:0 18px 40px -24px rgba(20,20,26,.45);
+  --danger:#D8452F; --ok:#1F8A5B;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0E0E12; --bg-2:#16161C;
+    --text:#F3F2EE; --muted:#9C9CA8;
+    --line:rgba(255,255,255,.10);
+    --glass:rgba(28,28,36,.66);
+    --glass-line:rgba(255,255,255,.09);
+    --shadow:0 20px 44px -26px rgba(0,0,0,.9);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Cairo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:
+    radial-gradient(900px 480px at 85% -10%, rgba(254,215,0,.28), transparent 60%),
+    radial-gradient(700px 420px at -10% 100%, rgba(254,215,0,.14), transparent 65%),
+    var(--bg);
+  color:var(--text); min-height:100dvh;
+  font-size:15px; line-height:1.7;
+}
+.wrap{max-width:920px;margin:0 auto;padding:0 16px 96px}
+a{color:inherit}
+button,input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none !important}
+
+/* ---- top bar ---- */
+.top{position:sticky;top:0;z-index:30;backdrop-filter:blur(18px) saturate(1.4);
+  background:linear-gradient(180deg,var(--bg) 30%,color-mix(in srgb,var(--bg) 70%,transparent));
+  border-bottom:1px solid var(--line)}
+.top-in{max-width:920px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px 16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:-.5px}
+.badge{width:38px;height:38px;border-radius:12px;background:var(--yellow);display:grid;place-items:center;
+  box-shadow:0 6px 16px -8px rgba(254,215,0,.9)}
+.badge svg{width:24px;height:24px}
+.spacer{flex:1}
+.tabs{display:flex;gap:6px;padding:10px 16px;max-width:920px;margin:0 auto;overflow:auto}
+.tab{border:1px solid var(--line);background:var(--glass);padding:8px 16px;border-radius:999px;
+  font-weight:700;font-size:14px;color:var(--muted);white-space:nowrap}
+.tab.on{background:var(--yellow);color:#17170F;border-color:transparent}
+
+/* ---- cards ---- */
+.card{background:var(--glass);border:1px solid var(--glass-line);border-radius:22px;
+  box-shadow:var(--shadow);backdrop-filter:blur(16px) saturate(1.3)}
+.pad{padding:18px}
+.h{display:flex;align-items:center;gap:10px;margin:26px 4px 12px}
+.h h2{font-size:17px;margin:0;font-weight:800}
+.h .count{font-size:12px;color:var(--muted);font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;
+  border:1px solid var(--line);background:var(--glass);padding:10px 16px;font-weight:700;font-size:14px}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--yellow);color:#17170F;border-color:transparent;
+  box-shadow:0 10px 24px -14px rgba(254,215,0,1)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 30%,transparent)}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:11px}
+.btn:disabled{opacity:.5}
+
+/* ---- book rows ---- */
+.book-row{display:flex;gap:14px;align-items:center;padding:12px;border-radius:20px;
+  border:1px solid var(--line);background:var(--bg-2);margin-bottom:10px}
+.cover{width:58px;height:87px;border-radius:10px;overflow:hidden;flex:0 0 auto;position:relative;
+  background:linear-gradient(150deg,#1E1E24,#FFC531);display:grid;place-items:center}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cover span{font-size:9px;font-weight:800;color:#fff;text-align:center;padding:4px;line-height:1.25;
+  text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.book-meta{min-width:0;flex:1}
+.book-meta b{display:block;font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.book-meta small{display:block;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;
+  background:color-mix(in srgb,var(--yellow) 26%,transparent);color:var(--text)}
+.pill.grey{background:var(--line)}
+
+/* ---- forms ---- */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px;color:var(--muted)}
+.field input[type=text],.field input[type=email],.field input[type=password],.field textarea,.field select{
+  width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg-2);
+  outline:none;transition:border-color .15s}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--yellow-deep)}
+.field textarea{min-height:120px;resize:vertical;line-height:1.8}
+.hint{font-size:12px;color:var(--muted);margin-top:5px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.row2{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg-2);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700}
+.chip.on{background:var(--yellow);border-color:transparent;color:#17170F}
+
+/* ---- sheet ---- */
+.sheet{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;
+  padding-bottom:110px;animation:up .22s ease}
+@keyframes up{from{transform:translateY(16px);opacity:.4}to{transform:none;opacity:1}}
+.sheet-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;
+  padding:12px 16px;background:linear-gradient(180deg,var(--bg) 60%,transparent);backdrop-filter:blur(14px)}
+.sheet-top b{font-size:16px;font-weight:800}
+.sheet-body{max-width:720px;margin:0 auto;padding:0 16px}
+
+/* ---- section editor ---- */
+.sec{border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;background:var(--bg-2)}
+.sec-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sec-head .num{width:26px;height:26px;border-radius:8px;background:var(--yellow);color:#17170F;
+  display:grid;place-items:center;font-size:12px;font-weight:900}
+.audio-box{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.audio-box audio{height:34px;max-width:100%}
+.progress{height:6px;border-radius:99px;background:var(--line);overflow:hidden;width:100%;margin-top:8px}
+.progress i{display:block;height:100%;background:var(--yellow);width:0;transition:width .18s}
+
+/* ---- cover picker ---- */
+.cover-pick{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.cover-preview{width:116px;height:174px;margin:0 auto;border-radius:14px;overflow:hidden;flex:0 0 auto;
+  border:1px dashed var(--line);display:grid;place-items:center;background:var(--bg-2);position:relative}
+.cover-preview img{width:100%;height:100%;object-fit:cover}
+.cover-preview small{font-size:11px;color:var(--muted);text-align:center;padding:6px}
+.cover-actions{display:flex;flex-direction:column;gap:8px}
+.cover-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+/* ---- authors ---- */
+.author-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px}
+.author-cell{text-align:center}
+.avatar{width:74px;height:74px;border-radius:50%;margin:0 auto 6px;overflow:hidden;position:relative;
+  background:color-mix(in srgb,var(--yellow) 30%,var(--bg-2));display:grid;place-items:center;
+  font-weight:900;font-size:24px;color:var(--ink)}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.author-cell b{display:block;font-size:12.5px;font-weight:700;line-height:1.35;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---- toast ---- */
+#toast{position:fixed;inset-inline:0;bottom:22px;display:flex;justify-content:center;z-index:90;pointer-events:none}
+#toast div{background:var(--ink);color:#fff;padding:11px 18px;border-radius:14px;font-size:13.5px;font-weight:700;
+  box-shadow:0 16px 34px -18px rgba(0,0,0,.8);opacity:0;transform:translateY(10px);transition:.22s}
+#toast.show div{opacity:1;transform:none}
+
+/* ---- login ---- */
+.login-wrap{min-height:100dvh;display:grid;place-items:center;padding:24px}
+.login{width:100%;max-width:390px}
+.login .badge{width:64px;height:64px;border-radius:20px;margin:0 auto 14px}
+.login .badge svg{width:40px;height:40px}
+.login h1{text-align:center;font-size:24px;margin:0 0 4px;font-weight:900;letter-spacing:-.5px}
+.login p.sub{text-align:center;color:var(--muted);font-size:13px;margin:0 0 22px}
+.err{color:var(--danger);font-size:13px;font-weight:700;margin-top:10px;min-height:18px}
+.foot{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}
+.saving{position:fixed;top:0;inset-inline:0;height:3px;background:transparent;z-index:99}
+.saving i{display:block;height:100%;width:30%;background:var(--yellow);animation:slide 1s infinite linear}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(400%)}}
+</style>
+</head>
+<body>
+
+<!-- login -->
+<div id="login" class="login-wrap hidden">
+  <form class="login" id="loginForm">
+    <div class="badge" id="loginBadge"></div>
+    <h1>ktoob</h1>
+    <p class="sub">لوحة التحكم — دخول المسؤول</p>
+    <div class="card pad">
+      <div class="field">
+        <label for="email">الإيميل</label>
+        <input type="email" id="email" autocomplete="username" required dir="ltr" placeholder="you@example.com">
+      </div>
+      <div class="field">
+        <label for="password">الباسورد</label>
+        <input type="password" id="password" autocomplete="current-password" required dir="ltr">
+      </div>
+      <button class="btn primary" style="width:100%" type="submit" id="loginBtn">دخول</button>
+      <div class="err" id="loginErr"></div>
+    </div>
+    <div class="foot">المكان ده خاص بصاحب التطبيق بس</div>
+  </form>
+</div>
+
+<!-- app -->
+<div id="app" class="hidden">
+  <div class="top">
+    <div class="top-in">
+      <div class="brand"><span class="badge" id="topBadge"></span> ktoob</div>
+      <div class="spacer"></div>
+      <button class="btn sm ghost" id="logoutBtn">خروج</button>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-tab="books">الكتب</button>
+      <button class="tab" data-tab="authors">المؤلفون</button>
+      <button class="tab" data-tab="home">الرئيسية</button>
+      <button class="tab" data-tab="categories">الأقسام</button>
+      <button class="tab" data-tab="accounts">الحسابات</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div id="statusLine" class="hint" style="margin:14px 4px 0"></div>
+
+    <!-- books -->
+    <div id="tab-books">
+      <div class="h">
+        <h2>الكتب</h2><span class="count" id="booksCount"></span>
+        <div class="spacer"></div>
+        <button class="btn primary sm" id="newBookBtn">+ كتاب جديد</button>
+      </div>
+      <div id="booksList"></div>
+    </div>
+
+    <!-- authors -->
+    <div id="tab-authors" class="hidden">
+      <div class="h"><h2>المؤلفون</h2><span class="count" id="authorsCount"></span></div>
+      <div class="hint" style="margin:0 4px 14px">ارفع صورة المؤلف وهتظهر في التطبيق مكان الحرف. لو مفيش صورة، التطبيق بيعرض الحرف الأول.</div>
+      <div class="author-grid" id="authorsGrid"></div>
+      <div class="card pad" style="margin-top:20px">
+        <div class="field" style="margin:0">
+          <label>مؤلف جديد</label>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="newAuthorName" placeholder="اسم المؤلف">
+            <button class="btn primary" id="addAuthorBtn">إضافة</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- accounts -->
+    <div id="tab-accounts" class="hidden">
+      <div class="h"><h2>الحسابات</h2><span class="count" id="accountsCount"></span>
+        <div class="spacer"></div>
+        <button class="btn sm ghost" id="accountsRefresh">تحديث</button>
+      </div>
+      <div class="hint" style="margin:0 4px 14px">الناس اللي سجلوا دخول بحساب جوجل في التطبيق. التطبيق شغال من غير حساب، فاللي مش مسجل مش هيظهر هنا.</div>
+      <div id="accountsList"></div>
+    </div>
+
+    <!-- home order -->
+    <div id="tab-home" class="hidden">
+      <div class="h"><h2>ترتيب الرئيسية</h2><span class="count" id="homeCount"></span></div>
+      <div class="hint" style="margin:0 4px 14px">
+        رتّب الصفوف اللي بتظهر في أول التطبيق: حرّك الصف لفوق أو لتحت، أو شيله من الرئيسية.
+        الترتيب بيتحفظ في المكتبة وبيظهر في التطبيق على طول.
+      </div>
+      <div id="homeList"></div>
+
+      <div class="h" style="margin-top:26px"><h2>بودكاست</h2><span class="count" id="podCount"></span>
+        <div class="spacer"></div>
+        <button class="btn primary sm" id="newPodBtn">+ بودكاست جديد</button>
+      </div>
+      <div class="hint" style="margin:0 4px 14px">
+        البودكاست بيظهر في الرئيسية بكارت أعرض من كارت الكتاب. البودكاست ممكن يكون فيه حلقة واحدة
+        أو حلقات كتير، والتطبيق بيفرّق لوحده.
+      </div>
+      <div class="h" style="margin-top:18px"><h2>قوائم البودكاست</h2><span class="count" id="podRowCount"></span>
+        <div class="spacer"></div>
+        <button class="btn sm ghost" id="newPodRowBtn">+ قائمة جديدة</button>
+      </div>
+      <div class="hint" style="margin:0 4px 14px">
+        كل قائمة بتظهر صف لوحدها في الرئيسية، وبتختار شكل كروتها: كارت كبير (الصورة والعنوان عليها
+        والتفاصيل تحتها) أو كروت صغيرة زي كروت الكتب. البودكاست اللي مش في أي قائمة بيظهر في آخر صف.
+      </div>
+      <div id="podRows"></div>
+
+      <div class="h" style="margin-top:22px"><h2>البودكاست</h2><span class="count" id="podCount2"></span></div>
+      <div id="podList"></div>
+    </div>
+
+    <!-- categories -->
+    <div id="tab-categories" class="hidden">
+      <div class="h"><h2>الأقسام</h2><span class="count" id="catsCount"></span></div>
+      <div id="catsList"></div>
+      <div class="card pad" style="margin-top:20px">
+        <div class="field" style="margin:0">
+          <label>قسم جديد</label>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="newCatName" placeholder="اسم القسم">
+            <button class="btn primary" id="addCatBtn">إضافة</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- editor -->
+<div id="editor" class="sheet hidden">
+  <div class="sheet-top">
+    <button class="btn sm ghost" id="closeEditor">رجوع</button>
+    <b id="editorTitle">كتاب جديد</b>
+    <div class="spacer"></div>
+    <button class="btn primary sm" id="saveBook">حفظ</button>
+  </div>
+  <div class="sheet-body" id="editorBody"></div>
+</div>
+
+<div id="toast"><div></div></div>
+<div class="saving hidden" id="savingBar"><i></i></div>
+
+<script>
+const CLOUD_FALLBACK = { cloudName: "tlkr9ng3", preset: "ktoob_unsigned" };
+const MAX_COVER_MB = 10;
+const MAX_AUDIO_MB = 100;
+
+const BOOK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#17170F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.2C10.4 4.9 8.3 4.2 5.4 4.2c-.7 0-1.2.5-1.2 1.2v11.2c0 .7.5 1.2 1.2 1.2 2.9 0 5 .7 6.6 2 1.6-1.3 3.7-2 6.6-2 .7 0 1.2-.5 1.2-1.2V5.4c0-.7-.5-1.2-1.2-1.2-2.9 0-5 .7-6.6 2Z"/><path d="M12 6.2v13.6"/></svg>';
+
+let lib = null;
+let media = CLOUD_FALLBACK;
+let draft = null;      // book being edited (deep copy)
+let editingIndex = -1;
+let busy = 0;
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => "b" + Math.random().toString(36).slice(2, 9);
+
+function toast(msg, ms = 2600) {
+  const t = $("toast");
+  t.firstElementChild.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("show"), ms);
+}
+function setBusy(delta) {
+  busy = Math.max(0, busy + delta);
+  $("savingBar").classList.toggle("hidden", busy === 0);
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { credentials: "same-origin", ...opts });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || "http"), { status: res.status, data });
+  return data;
+}
+
+/* ---------- auth ---------- */
+
+async function boot() {
+  $("loginBadge").innerHTML = BOOK_SVG;
+  $("topBadge").innerHTML = BOOK_SVG;
+  const s = await api("/api/session").catch(() => ({ ok: false }));
+  if (!s.ok) { $("login").classList.remove("hidden"); return; }
+  await enterApp();
+}
+
+async function enterApp() {
+  $("login").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  media = await api("/api/media-config").catch(() => CLOUD_FALLBACK);
+  await loadLibrary();
+}
+
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("loginErr").textContent = "";
+  $("loginBtn").disabled = true;
+  try {
+    await api("/api/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: $("email").value, password: $("password").value }),
+    });
+    await enterApp();
+  } catch (err) {
+    $("loginErr").textContent = err.status === 429
+      ? "محاولات كتير — استنى شوية وجرب تاني"
+      : "الإيميل أو الباسورد مش مظبوط";
+  } finally {
+    $("loginBtn").disabled = false;
+  }
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+  await api("/api/logout", { method: "POST" }).catch(() => {});
+  location.reload();
+});
+
+/* ---------- library ---------- */
+
+async function loadLibrary() {
+  lib = await api("/api/library");
+  if (!lib || !lib.books) lib = { books: [], authors: [], categories: [] };
+  renderAll();
+}
+
+function renderAll() {
+  renderHome();
+  renderPods();
+  renderBooks();
+  renderAuthors();
+  renderCats();
+  const words = lib.books.reduce((n, b) => n + (b.sections || []).reduce((m, s) => m + (s.text || "").split(/\s+/).filter(Boolean).length, 0), 0);
+  const audios = lib.books.reduce((n, b) => n + (b.sections || []).filter((s) => s.audio).length, 0);
+  $("statusLine").textContent = `${lib.books.length} كتاب · ${audios} تسجيل صوتي · ${words.toLocaleString("ar-EG")} كلمة — أي حفظ بيظهر في التطبيق على طول`;
+}
+
+async function persist(silent) {
+  setBusy(1);
+  try {
+    await api("/api/library", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(lib),
+    });
+    if (!silent) toast("اتحفظ — هيظهر في التطبيق على طول");
+  } catch (e) {
+    toast("مشكلة في الحفظ، جرب تاني");
+    throw e;
+  } finally {
+    setBusy(-1);
+  }
+}
+
+function coverOf(book) {
+  if (book.cover) return `<img src="${esc(book.cover)}" alt="" loading="lazy">`;
+  return `<span>${esc(book.title.slice(0, 26))}</span>`;
+}
+
+function wordsOf(book) {
+  return (book.sections || []).reduce((m, s) => m + (s.text || "").split(/\s+/).filter(Boolean).length, 0);
+}
+
+function renderBooks() {
+  const list = $("booksList");
+  list.innerHTML = "";
+  $("booksCount").textContent = lib.books.length ? `(${lib.books.length})` : "";
+  if (!lib.books.length) {
+    list.innerHTML = `<div class="card pad" style="text-align:center;color:var(--muted)">مفيش كتب لسه. اضغط «+ كتاب جديد».</div>`;
+    return;
+  }
+  lib.books.forEach((b, i) => {
+    const row = el("div", "book-row");
+    const audioCount = (b.sections || []).filter((s) => s.audio).length;
+    row.innerHTML = `
+      <div class="cover">${coverOf(b)}</div>
+      <div class="book-meta">
+        <b>${esc(b.title)}</b>
+        <small>${esc(b.author || "بدون مؤلف")} · ${esc(b.category || "بدون قسم")}</small>
+        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+          <span class="pill">${(b.sections || []).length} أقسام</span>
+          <span class="pill ${audioCount ? "" : "grey"}">${audioCount ? audioCount + " صوت" : "بدون صوت"}</span>
+          ${b.featured ? '<span class="pill">مميز</span>' : ""}
+        </div>
+      </div>
+      <button class="btn sm">تعديل</button>`;
+    row.querySelector("button").addEventListener("click", () => openEditor(i));
+    list.appendChild(row);
+  });
+}
+
+function renderAuthors() {
+  const grid = $("authorsGrid");
+  grid.innerHTML = "";
+  $("authorsCount").textContent = lib.authors.length ? `(${lib.authors.length})` : "";
+  lib.authors.forEach((a, i) => {
+    const cell = el("div", "author-cell");
+    const initial = (a.name || "?").trim().charAt(0);
+    cell.innerHTML = `
+      <div class="avatar">${a.photo ? `<img src="${esc(a.photo)}" alt="">` : esc(initial)}</div>
+      <b>${esc(a.name)}</b>
+      <button class="btn sm ghost" style="margin-top:4px;font-size:11px">${a.photo ? "تغيير" : "صورة"}</button>`;
+    cell.querySelector("button").addEventListener("click", () => pickAuthorPhoto(i));
+    grid.appendChild(cell);
+  });
+}
+
+function renderCats() {
+  const list = $("catsList");
+  list.innerHTML = "";
+  $("catsCount").textContent = lib.categories.length ? `(${lib.categories.length})` : "";
+  lib.categories.forEach((c, i) => {
+    const n = lib.books.filter((b) => b.categoryId === c.id).length;
+    const row = el("div", "book-row");
+    row.innerHTML = `<div class="book-meta"><b>${esc(c.name)}</b><small>${n} كتاب</small></div>
+      <button class="btn sm danger">حذف</button>`;
+    row.querySelector("button").addEventListener("click", async () => {
+      if (n) return toast("القسم فيه كتب — انقلها الأول");
+      if (!confirm(`حذف قسم «${c.name}»؟`)) return;
+      lib.categories.splice(i, 1);
+      await persist(true);
+      renderCats(); renderBooks(); toast("اتحذف");
+    });
+    list.appendChild(row);
+  });
+}
+
+/* ---------- uploads ---------- */
+
+function pickFile(accept) {
+  return new Promise((resolve) => {
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = accept;
+    inp.style.display = "none";
+    document.body.appendChild(inp);
+    inp.addEventListener("change", () => {
+      const f = inp.files && inp.files[0];
+      inp.remove();
+      resolve(f || null);
+    });
+    inp.click();
+  });
+}
+
+function uploadToCloudinary(file, kind, onProgress) {
+  const resource = kind === "audio" ? "video" : "image";
+  const folder = kind === "audio" ? "ktoob/audio" : kind === "cover" ? "ktoob/covers" : "ktoob/authors";
+  return new Promise((resolve, reject) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("upload_preset", media.preset);
+    fd.append("folder", folder);
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `https://api.cloudinary.com/v1_1/${media.cloudName}/${resource}/upload`);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
+    xhr.onload = () => {
+      let data = {};
+      try { data = JSON.parse(xhr.responseText); } catch {}
+      if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) resolve(data);
+      else reject(new Error((data.error && data.error.message) || "upload_failed"));
+    };
+    xhr.onerror = () => reject(new Error("network"));
+    xhr.send(fd);
+  });
+}
+
+function imageLoads(url) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const timer = setTimeout(() => resolve(false), 8000);
+    img.onload = () => { clearTimeout(timer); resolve(true); };
+    img.onerror = () => { clearTimeout(timer); resolve(false); };
+    img.src = url;
+  });
+}
+
+function coverTransform(url) {
+  if (!url) return url;
+  return url.replace("/upload/", "/upload/c_fill,w_800,h_1200,q_auto,f_auto/");
+}
+
+/* ---------- editor ---------- */
+
+function openEditor(index) {
+  editingIndex = index;
+  if (index >= 0) {
+    draft = JSON.parse(JSON.stringify(lib.books[index]));
+    $("editorTitle").textContent = "تعديل كتاب";
+  } else {
+    draft = {
+      id: uid(), title: "", originalTitle: "", authorId: "", author: "",
+      authorPhoto: null, categoryId: (lib.categories[0] || {}).id || "",
+      category: (lib.categories[0] || {}).name || "", tagline: "", cover: null,
+      featured: false, sections: [{ id: "s1", heading: "", text: "", audio: null, audioMs: 0 }],
+    };
+    $("editorTitle").textContent = "كتاب جديد";
+  }
+  renderEditor();
+  $("editor").classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
+
+$("closeEditor").addEventListener("click", () => {
+  $("editor").classList.add("hidden");
+  draft = null;
+});
+
+$("newBookBtn").addEventListener("click", () => openEditor(-1));
+$("newPodBtn").addEventListener("click", addPodcast);
+$("newPodRowBtn").addEventListener("click", addPodRow);
+
+function renderEditor() {
+  const body = $("editorBody");
+  const authorOptions = ['<option value="">— اختر مؤلف —</option>']
+    .concat(lib.authors.map((a) => `<option value="${esc(a.id)}" ${a.id === draft.authorId ? "selected" : ""}>${esc(a.name)}</option>`))
+    .join("");
+
+  body.innerHTML = `
+    <div class="card pad" style="margin-bottom:14px">
+      <div class="field">
+        <label>عنوان الكتاب</label>
+        <input type="text" id="f-title" value="${esc(draft.title)}" placeholder="مثال: لا يمكن إيذائي">
+      </div>
+      <div class="field">
+        <label>العنوان الأصلي (اختياري)</label>
+        <input type="text" id="f-original" value="${esc(draft.originalTitle || "")}" dir="ltr">
+      </div>
+      <div class="field">
+        <label>المؤلف</label>
+        <select id="f-author">${authorOptions}</select>
+        <div class="hint">مش لاقيه؟ ضيفه من تبويب «المؤلفون».</div>
+      </div>
+      <div class="field">
+        <label>القسم</label>
+        <div class="chips" id="f-cats">
+          ${lib.categories.map((c) => `<button class="chip ${c.id === draft.categoryId ? "on" : ""}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join("")}
+        </div>
+      </div>
+      <div class="field">
+        <label>وصف قصير</label>
+        <input type="text" id="f-tagline" value="${esc(draft.tagline || "")}" placeholder="سطر واحد بيوصف الكتاب">
+      </div>
+      <div class="field">
+        <label>الغلاف (٢:٣ — اختياري)</label>
+        <div class="cover-pick">
+          <div class="cover-preview" id="f-cover-preview">
+            ${draft.cover ? `<img src="${esc(draft.cover)}" alt="" onerror="this.parentNode.innerHTML='<small>الغلاف مش راضي يتحمّل</small>'">` : "<small>مفيش غلاف<br>التطبيق هيعمل غلاف تلقائي</small>"}
+          </div>
+          <div class="cover-actions">
+            <div class="cover-btns">
+              <button class="btn sm" id="f-cover-btn">${draft.cover ? "تغيير الغلاف" : "رفع غلاف"}</button>
+              ${draft.cover ? '<button class="btn sm ghost" id="f-cover-del">شيله</button>' : ""}
+            </div>
+            <div class="hint">صورة واضحة، ١٠٠٠×١٥٠٠ بكسل أو أكبر. الحد الأقصى ١٠ ميجا.</div>
+            <div class="err" id="f-cover-err" style="min-height:0"></div>
+            <div class="progress hidden" id="f-cover-prog"><i></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label>صورة الكارت الكبير (١٠٨٠×٦٤٧ — اختياري)</label>
+        <div class="cover-pick">
+          <div class="cover-preview" id="f-card-preview"></div>
+          <div class="cover-actions">
+            <div class="cover-btns">
+              <button class="btn sm" id="f-card-btn">رفع صورة الكارت</button>
+              <button class="btn sm ghost" id="f-card-del">شيله</button>
+            </div>
+            <div class="hint">صورة أفقية تظهر في الكروت اللي فوق بس. لو مرفعتهاش، التطبيق يستخدم غلاف الكتاب. الحد الأقصى ١٠ ميجا.</div>
+            <div class="err" id="f-card-err" style="min-height:0"></div>
+            <div class="progress hidden" id="f-card-prog"><i></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="f-featured" ${draft.featured ? "checked" : ""} style="width:18px;height:18px;accent-color:#E9C400">
+          كتاب مميز (يظهر في كروت الرئيسية)
+        </label>
+      </div>
+    </div>
+
+    <div class="h"><h2>الأقسام والمحتوى</h2><div class="spacer"></div>
+      <button class="btn sm" id="addSection">+ قسم</button></div>
+    <div id="sectionsList"></div>
+  `;
+
+  $("f-title").addEventListener("input", (e) => { draft.title = e.target.value; });
+  $("f-original").addEventListener("input", (e) => { draft.originalTitle = e.target.value; });
+  $("f-tagline").addEventListener("input", (e) => { draft.tagline = e.target.value; });
+  $("f-featured").addEventListener("change", (e) => { draft.featured = e.target.checked; });
+  $("f-author").addEventListener("change", (e) => {
+    draft.authorId = e.target.value;
+    const a = lib.authors.find((x) => x.id === e.target.value);
+    draft.author = a ? a.name : "";
+  });
+  $("f-cats").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    const c = lib.categories.find((x) => x.id === chip.dataset.id);
+    if (!c) return;
+    draft.categoryId = c.id;
+    draft.category = c.name;
+    [...$("f-cats").children].forEach((n) => n.classList.toggle("on", n === chip));
+  });
+  $("f-cover-btn").addEventListener("click", () => pickCover());
+  const del = $("f-cover-del");
+  if (del) del.addEventListener("click", () => { draft.cover = null; renderEditor(); });
+  $("f-card-btn").addEventListener("click", () => pickCardImage());
+  const cardDel = $("f-card-del");
+  if (cardDel) cardDel.addEventListener("click", () => { draft.cardImage = null; renderEditor(); });
+  const cardPrev = $("f-card-preview");
+  if (cardPrev) cardPrev.innerHTML = draft.cardImage
+    ? '<img src="' + esc(draft.cardImage) + '" alt="">'
+    : "<small>مفيش صورة كارت<br>التطبيق هيستخدم غلاف الكتاب</small>";
+  $("addSection").addEventListener("click", () => {
+    draft.sections.push({ id: "s" + (draft.sections.length + 1) + "-" + Math.random().toString(36).slice(2, 5), heading: "", text: "", audio: null, audioMs: 0 });
+    renderSections();
+  });
+
+  renderSections();
+}
+
+async function pickCover() {
+  const f = await pickFile("image/*");
+  if (!f) return;
+  if (f.size > MAX_COVER_MB * 1024 * 1024) return toast(`الغلاف أكبر من ${MAX_COVER_MB} ميجا — صغّره الأول`);
+  const prog = $("f-cover-prog");
+  prog.classList.remove("hidden");
+  const bar = prog.firstElementChild;
+  const errBox = $("f-cover-err");
+  if (errBox) errBox.textContent = "";
+  try {
+    const res = await uploadToCloudinary(f, "cover", (p) => { bar.style.width = Math.round(p * 100) + "%"; });
+    const transformed = coverTransform(res.secure_url);
+    const okTransformed = await imageLoads(transformed);
+    const okPlain = okTransformed ? true : await imageLoads(res.secure_url);
+    if (!okPlain) {
+      if (errBox) errBox.textContent = "الملف اترفع بس الصورة مش راضية تتحمّل — جرب ترفعها تاني.";
+      toast("الغلاف مش راضي يتحمّل");
+      return;
+    }
+    draft.cover = okTransformed ? transformed : res.secure_url;
+    renderEditor();
+    toast("الغلاف اترفع");
+  } catch (e) {
+    if (errBox) errBox.textContent = "الرفع فشل: " + (e && e.message ? e.message : "خطأ غير معروف");
+    toast("الرفع فشل — جرب تاني");
+  } finally {
+    prog.classList.add("hidden");
+  }
+}
+
+async function pickCardImage() {
+  const f = await pickFile("image/*");
+  if (!f) return;
+  if (f.size > MAX_COVER_MB * 1024 * 1024) return toast("صورة الكارت أكبر من " + MAX_COVER_MB + " ميجا — صغّرها الأول");
+  const prog = $("f-card-prog");
+  if (prog) prog.classList.remove("hidden");
+  const bar = prog ? prog.firstElementChild : null;
+  const errBox = $("f-card-err");
+  if (errBox) errBox.textContent = "";
+  try {
+    const res = await uploadToCloudinary(f, "cover", (p) => { if (bar) bar.style.width = Math.round(p * 100) + "%"; });
+    const wide = cardImageTransform(res.secure_url);
+    draft.cardImage = wide;
+    renderEditor();
+    toast("صورة الكارت اترفعت");
+  } catch (e) {
+    if (errBox) errBox.textContent = "الرفع فشل: " + (e && e.message ? e.message : "جرب تاني");
+    toast("الرفع فشل — جرب تاني");
+  } finally {
+    if (prog) prog.classList.add("hidden");
+  }
+}
+
+function cardImageTransform(url) {
+  if (!url) return url;
+  return url.replace("/upload/", "/upload/c_fill,w_1080,h_647,q_auto,f_auto/");
+}
+
+function renderSections() {
+  const list = $("sectionsList");
+  list.innerHTML = "";
+  draft.sections.forEach((s, i) => {
+    const box = el("div", "sec");
+    box.innerHTML = `
+      <div class="sec-head">
+        <span class="num">${i + 1}</span>
+        <div class="spacer" style="flex:1"></div>
+        <button class="btn sm ghost" data-act="up">↑</button>
+        <button class="btn sm ghost" data-act="down">↓</button>
+        <button class="btn sm danger" data-act="del">حذف</button>
+      </div>
+      <div class="field">
+        <label>العنوان</label>
+        <input type="text" data-f="heading" value="${esc(s.heading)}" placeholder="عنوان القسم">
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>النص</label>
+        <textarea data-f="text" placeholder="اكتب الملخص هنا. سيب سطر فاضي بين كل فقرة.">${esc(s.text)}</textarea>
+        <div class="hint">${(s.text || "").split(/\s+/).filter(Boolean).length} كلمة</div>
+      </div>
+      <div class="audio-box">
+        <button class="btn sm" data-act="audio">${s.audio ? "تغيير التسجيل" : "رفع تسجيل صوتي"}</button>
+        ${s.audio ? `<audio controls preload="none" src="${esc(s.audio)}"></audio>` : '<span class="hint" style="margin:0">مفيش تسجيل — التطبيق هيعرض القسم للقراءة بس</span>'}
+        ${s.audio ? '<button class="btn sm ghost" data-act="audio-del">شيل الصوت</button>' : ""}
+        ${s.audioMs ? `<span class="hint" style="margin:0">${fmtDur(s.audioMs)}</span>` : ""}
+      </div>
+      <div class="progress hidden" data-prog><i></i></div>
+    `;
+    const heading = box.querySelector('[data-f="heading"]');
+    const text = box.querySelector('[data-f="text"]');
+    heading.addEventListener("input", (e) => { s.heading = e.target.value; });
+    text.addEventListener("input", (e) => {
+      s.text = e.target.value;
+      box.querySelector(".hint").textContent = s.text.split(/\s+/).filter(Boolean).length + " كلمة";
+    });
+    box.querySelector('[data-act="up"]').addEventListener("click", () => {
+      if (i === 0) return;
+      draft.sections.splice(i - 1, 0, draft.sections.splice(i, 1)[0]);
+      renderSections();
+    });
+    box.querySelector('[data-act="down"]').addEventListener("click", () => {
+      if (i === draft.sections.length - 1) return;
+      draft.sections.splice(i + 1, 0, draft.sections.splice(i, 1)[0]);
+      renderSections();
+    });
+    box.querySelector('[data-act="del"]').addEventListener("click", () => {
+      if (draft.sections.length === 1) return toast("الكتاب لازم يكون فيه قسم واحد على الأقل");
+      if (!confirm("حذف القسم ده؟")) return;
+      draft.sections.splice(i, 1);
+      renderSections();
+    });
+    box.querySelector('[data-act="audio"]').addEventListener("click", () => pickAudio(s, box));
+    const ad = box.querySelector('[data-act="audio-del"]');
+    if (ad) ad.addEventListener("click", () => { s.audio = null; s.audioMs = 0; renderSections(); });
+    list.appendChild(box);
+  });
+}
+
+async function pickAudio(section, box) {
+  const f = await pickFile("audio/*");
+  if (!f) return;
+  if (f.size > MAX_AUDIO_MB * 1024 * 1024) {
+    return toast(`التسجيل أكبر من ${MAX_AUDIO_MB} ميجا — قسّمه أو اضغطه الأول`);
+  }
+  const prog = box.querySelector("[data-prog]");
+  prog.classList.remove("hidden");
+  const bar = prog.firstElementChild;
+  try {
+    const res = await uploadToCloudinary(f, "audio", (p) => { bar.style.width = Math.round(p * 100) + "%"; });
+    section.audio = res.secure_url;
+    section.audioMs = Math.round((Number(res.duration) || 0) * 1000);
+    renderSections();
+    toast("التسجيل اترفع");
+  } catch (e) {
+    toast("الرفع فشل — جرب تاني");
+  } finally {
+    prog.classList.add("hidden");
+  }
+}
+
+function fmtDur(ms) {
+  const s = Math.round(ms / 1000);
+  const m = Math.floor(s / 60);
+  return `${m}:${String(s % 60).padStart(2, "0")}`;
+}
+
+$("saveBook").addEventListener("click", async () => {
+  if (!draft.title.trim()) return toast("اكتب عنوان الكتاب الأول");
+  const a = lib.authors.find((x) => x.id === draft.authorId);
+  draft.author = a ? a.name : draft.author;
+  draft.authorPhoto = a ? a.photo : null;
+  const c = lib.categories.find((x) => x.id === draft.categoryId);
+  draft.category = c ? c.name : draft.category;
+  draft.sections = draft.sections.filter((s) => (s.text || "").trim() || s.audio);
+  if (!draft.sections.length) return toast("الكتاب محتاج قسم واحد على الأقل فيه نص");
+
+  if (editingIndex >= 0) lib.books[editingIndex] = draft;
+  else lib.books.unshift(draft);
+
+  try {
+    await persist();
+    $("editor").classList.add("hidden");
+    draft = null;
+    renderAll();
+  } catch {}
+});
+
+/* ---------- authors ---------- */
+
+async function pickAuthorPhoto(i) {
+  const f = await pickFile("image/*");
+  if (!f) return;
+  if (f.size > MAX_COVER_MB * 1024 * 1024) return toast(`الصورة أكبر من ${MAX_COVER_MB} ميجا`);
+  toast("بيرفع...");
+  try {
+    const res = await uploadToCloudinary(f, "author");
+    const transformed = res.secure_url.replace("/upload/", "/upload/c_fill,w_300,h_300,g_face,q_auto,f_auto/");
+    lib.authors[i].photo = (await imageLoads(transformed)) ? transformed : res.secure_url;
+    lib.books.forEach((b) => { if (b.authorId === lib.authors[i].id) b.authorPhoto = lib.authors[i].photo; });
+    await persist(true);
+    renderAuthors(); renderBooks();
+    toast("الصورة اتحفظت");
+  } catch {
+    toast("الرفع فشل — جرب تاني");
+  }
+}
+
+$("addAuthorBtn").addEventListener("click", async () => {
+  const name = $("newAuthorName").value.trim();
+  if (!name) return;
+  lib.authors.push({ id: "a" + Math.random().toString(36).slice(2, 8), name, photo: null });
+  $("newAuthorName").value = "";
+  await persist(true);
+  renderAuthors();
+  toast("اتضاف");
+});
+
+$("addCatBtn").addEventListener("click", async () => {
+  const name = $("newCatName").value.trim();
+  if (!name) return;
+  lib.categories.push({ id: "c" + Math.random().toString(36).slice(2, 8), name });
+  $("newCatName").value = "";
+  await persist(true);
+  renderCats();
+  toast("اتضاف");
+});
+
+/* ---------- accounts ---------- */
+
+function fmtDate(v) {
+  if (!v) return "—";
+  const d = new Date(v);
+  if (isNaN(d)) return "—";
+  const diff = Date.now() - d.getTime();
+  const mins = Math.round(diff / 60000);
+  if (mins < 1) return "الآن";
+  if (mins < 60) return `قبل ${mins} دقيقة`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `قبل ${hrs} ساعة`;
+  const days = Math.round(hrs / 24);
+  if (days < 30) return `قبل ${days} يوم`;
+  return d.toLocaleDateString("ar-EG", { day: "numeric", month: "short", year: "numeric" });
+}
+
+async function loadAccounts() {
+  const box = $("accountsList");
+  box.innerHTML = '<div class="hint" style="margin:14px 4px">بتحميل…</div>';
+  let data;
+  try {
+    const res = await fetch("/api/accounts", { credentials: "same-origin", cache: "no-store" });
+    if (!res.ok) throw new Error("http " + res.status);
+    data = await res.json();
+  } catch (e) {
+    box.innerHTML = '<div class="card pad">مش قادر أجيب الحسابات دلوقتي.</div>';
+    return;
+  }
+  const rows = data.accounts || [];
+  $("accountsCount").textContent = rows.length ? rows.length + " حساب" : "";
+  if (!rows.length) {
+    box.innerHTML = '<div class="card pad"><div style="font-weight:800;margin-bottom:4px">لسه مفيش حد سجل دخول</div>' +
+      '<div class="hint">أول ما حد يسجل بحساب جوجل في التطبيق هيظهر هنا ببريده وآخر مرة فتح التطبيق.</div></div>';
+    return;
+  }
+  box.innerHTML = rows.map((a) => {
+    const initial = (a.name || a.email || "?").trim().charAt(0);
+    const photo = a.picture
+      ? `<img src="${esc(a.picture)}" alt="" referrerpolicy="no-referrer" style="width:42px;height:42px;border-radius:50%;object-fit:cover">`
+      : `<div style="width:42px;height:42px;border-radius:50%;background:var(--yellow);color:#17170F;display:grid;place-items:center;font-weight:900">${esc(initial)}</div>`;
+    const bookLine = a.booksInProgress
+      ? `${a.booksInProgress} كتاب في التقدم · ${a.saved} محفوظ`
+      : "لسه مبدأنيش كتاب";
+    return `<div class="card pad" style="margin-bottom:10px;display:flex;align-items:center;gap:12px">
+      ${photo}
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:800">${esc(a.name || a.email)}</div>
+        <div class="hint" style="direction:ltr;text-align:right">${esc(a.email)}</div>
+        <div class="hint">${esc(bookLine)}</div>
+      </div>
+      <div class="hint" style="text-align:left;white-space:nowrap">آخر فتح<br>${esc(fmtDate(a.lastSeen))}</div>
+    </div>`;
+  }).join("");
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = $("accountsRefresh");
+  if (btn) btn.addEventListener("click", loadAccounts);
+});
+
+/* ---------- tabs ---------- */
+
+/* ---------- home sections ---------- */
+
+// Every row the home screen can draw, in the order the app falls back to.
+const HOME_ROWS = [
+  { key: "featured", label: "ملخص الأسبوع" },
+  { key: "continue", label: "كمّل من حيث وقفت" },
+  { key: "podcasts", label: "بودكاست" },
+  { key: "authors", label: "المؤلفون" },
+  { key: "categories", label: "الأقسام" },
+];
+
+function homeLabel(key) {
+  if (key.startsWith("category:")) return "قسم: " + key.slice("category:".length);
+  const row = HOME_ROWS.find((r) => r.key === key);
+  return row ? row.label : key;
+}
+
+function defaultHomeOrder() {
+  const cats = (lib.categories || []).map((c) => "category:" + c.name);
+  return ["featured", "continue", "podcasts", ...cats, "authors", "categories"];
+}
+
+// The rows shown, in order: whatever the library saved, plus anything new that the
+// saved list does not mention yet, so a new section never silently disappears.
+function currentHomeOrder() {
+  const saved = Array.isArray(lib.homeSections) && lib.homeSections.length ? lib.homeSections : defaultHomeOrder();
+  const extra = defaultHomeOrder().filter((k) => !saved.includes(k));
+  return [...saved, ...extra];
+}
+
+function renderHome() {
+  const box = $("homeList");
+  const order = currentHomeOrder();
+  $("homeCount").textContent = `${order.length} صف`;
+  box.innerHTML = order.map((key, i) => `
+<div class="card pad" style="margin-bottom:10px;display:flex;align-items:center;gap:10px">
+  <div style="width:26px;text-align:center;color:var(--muted);font-weight:800">${i + 1}</div>
+  <div style="flex:1">
+    <div style="font-weight:800">${esc(homeLabel(key))}</div>
+    <div class="hint" style="margin:2px 0 0">${esc(key)}</div>
+  </div>
+  <button class="btn sm ghost" data-home-up="${i}" ${i === 0 ? "disabled" : ""}>↑</button>
+  <button class="btn sm ghost" data-home-down="${i}" ${i === order.length - 1 ? "disabled" : ""}>↓</button>
+  <button class="btn sm ghost" data-home-hide="${i}">إخفاء</button>
+</div>`).join("");
+
+  box.querySelectorAll("[data-home-up]").forEach((b) => b.onclick = () => moveHome(+b.dataset.homeUp, -1));
+  box.querySelectorAll("[data-home-down]").forEach((b) => b.onclick = () => moveHome(+b.dataset.homeDown, +1));
+  box.querySelectorAll("[data-home-hide]").forEach((b) => b.onclick = () => hideHome(+b.dataset.homeHide));
+}
+
+function podcastDraft() {
+  if (!Array.isArray(lib.podcasts)) lib.podcasts = [];
+  return lib.podcasts;
+}
+
+function renderPods() {
+  renderPodRows();
+  const box = $("podList");
+  const pods = podcastDraft();
+  $("podCount").textContent = pods.length ? `${pods.length} بودكاست` : "";
+  if (!pods.length) {
+box.innerHTML = '<div class="card pad" style="text-align:center;color:var(--muted)">مفيش بودكاست لسه. اضغط «+ بودكاست جديد».</div>';
+return;
+  }
+  box.innerHTML = pods.map((p, i) => `
+<div class="card pad" style="margin-bottom:12px" data-pod="${i}">
+  <div class="field" style="margin:0 0 10px">
+    <label>اسم البودكاست</label>
+    <input type="text" data-f="title" value="${esc(p.title || "")}" placeholder="مثال: كلام في الكتب">
+  </div>
+  <div class="field" style="margin:0 0 10px">
+    <label>سطر عنه (اختياري)</label>
+    <input type="text" data-f="description" value="${esc(p.description || "")}" placeholder="حلقة كل أسبوع عن كتاب">
+  </div>
+  <div class="field" style="margin:0 0 12px">
+    <label>صورة البودكاست (اختياري)</label>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn sm ghost" data-act="cover">${p.cover ? "تغيير الصورة" : "رفع صورة"}</button>
+      ${p.cover ? `<button class="btn sm ghost" data-act="cover-del">شيل</button>` : ""}
+      <span class="hint" style="margin:0">${p.cover ? "في صورة" : "من غير صورة، التطبيق بيرسم لون"}</span>
+    </div>
+  </div>
+  <div style="font-weight:800;margin-bottom:8px">الحلقات</div>
+  <div data-eps>
+    ${(p.episodes || []).map((e, j) => `
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px" data-ep="${j}">
+        <input type="text" data-ef="title" value="${esc(e.title || "")}" placeholder="عنوان الحلقة" style="flex:1">
+        <span class="hint" style="margin:0;min-width:90px">${e.audio ? "تسجيل مرفوع" : "من غير تسجيل"}</span>
+        <button class="btn sm ghost" data-act="audio">${e.audio ? "تغيير" : "رفع تسجيل"}</button>
+        <button class="btn sm ghost" data-act="ep-del">حذف</button>
+      </div>`).join("")}
+  </div>
+  <div style="display:flex;gap:8px;margin-top:6px">
+    <button class="btn sm ghost" data-act="ep-add">+ حلقة</button>
+    <div class="spacer"></div>
+    <button class="btn sm ghost" data-act="pod-del">حذف البودكاست</button>
+  </div>
+  <div data-prog class="prog hidden" style="margin-top:8px"><div></div></div>
+</div>`).join("");
+
+  box.querySelectorAll("[data-pod]").forEach((card) => {
+const i = +card.dataset.pod;
+const p = podcastDraft()[i];
+card.querySelectorAll("[data-f]").forEach((input) => {
+  input.oninput = () => { p[input.dataset.f] = input.value; };
+  input.onchange = () => persist(true);
+});
+card.querySelectorAll("[data-ep]").forEach((row) => {
+  const j = +row.dataset.ep;
+  const e = p.episodes[j];
+  const input = row.querySelector("[data-ef]");
+  input.oninput = () => { e.title = input.value; };
+  input.onchange = () => persist(true);
+  row.querySelector('[data-act="audio"]').onclick = () => pickPodcastAudio(p, j, card);
+  row.querySelector('[data-act="ep-del"]').onclick = async () => {
+    if (p.episodes.length === 1) return toast("البودكاست لازم يكون فيه حلقة واحدة على الأقل");
+    if (!confirm("حذف الحلقة دي؟")) return;
+    p.episodes.splice(j, 1);
+    renderPods();
+    await persist(true);
+  };
+});
+card.querySelector('[data-act="ep-add"]').onclick = async () => {
+  p.episodes.push({ id: "e" + (p.episodes.length + 1) + "-" + Date.now().toString(36), title: "", audio: null, durationMs: 0 });
+  renderPods();
+};
+card.querySelector('[data-act="cover"]').onclick = async () => {
+  const f = await pickFile("image/*");
+  if (!f) return;
+  const prog = card.querySelector("[data-prog]");
+  prog.classList.remove("hidden");
+  const bar = prog.firstElementChild;
+  try {
+    const res = await uploadToCloudinary(f, "image", (x) => { bar.style.width = Math.round(x * 100) + "%"; });
+    p.cover = res.secure_url;
+    renderPods();
+    await persist(true);
+    toast("الصورة اترفعت");
+  } catch (err) {
+    toast("الرفع فشل — جرب تاني");
+  } finally {
+    prog.classList.add("hidden");
+  }
+};
+const coverDel = card.querySelector('[data-act="cover-del"]');
+if (coverDel) coverDel.onclick = async () => { p.cover = null; renderPods(); await persist(true); };
+card.querySelector('[data-act="pod-del"]').onclick = async () => {
+  if (!confirm("حذف البودكاست ده من التطبيق؟")) return;
+  podcastDraft().splice(i, 1);
+  renderPods();
+  await persist(true);
+};
+  });
+}
+
+async function pickPodcastAudio(p, j, card) {
+  const f = await pickFile("audio/*");
+  if (!f) return;
+  if (f.size > MAX_AUDIO_MB * 1024 * 1024) {
+return toast(`التسجيل أكبر من ${MAX_AUDIO_MB} ميجا — قسّمه أو اضغطه الأول`);
+  }
+  const prog = card.querySelector("[data-prog]");
+  prog.classList.remove("hidden");
+  const bar = prog.firstElementChild;
+  try {
+const res = await uploadToCloudinary(f, "audio", (x) => { bar.style.width = Math.round(x * 100) + "%"; });
+p.episodes[j].audio = res.secure_url;
+p.episodes[j].durationMs = Math.round((Number(res.duration) || 0) * 1000);
+if (!p.episodes[j].title) p.episodes[j].title = (p.title || "حلقة") + " — " + (j + 1);
+renderPods();
+await persist(true);
+toast("التسجيل اترفع");
+  } catch (err) {
+toast("الرفع فشل — جرب تاني");
+  } finally {
+prog.classList.add("hidden");
+  }
+}
+
+/* ---------- podcast rows ---------- */
+
+const POD_STYLES = [
+  { key: "poster", label: "كارت كبير (الصورة والعنوان عليها)" },
+  { key: "compact", label: "كروت صغيرة زي كروت الكتب" },
+];
+
+function podRowsDraft() {
+  if (!Array.isArray(lib.podcastSections)) lib.podcastSections = [];
+  return lib.podcastSections;
+}
+
+// A show lives in one row. Whatever the rows do not mention is collected so the editor
+// can say plainly that it is still waiting to be placed.
+function podRowsWithRest() {
+  const placed = new Set();
+  const out = podRowsDraft().map((row) => {
+    const ids = (Array.isArray(row.podcasts) ? row.podcasts : [])
+      .filter((id) => podcastDraft().some((p) => p.id === id) && !placed.has(id));
+    ids.forEach((id) => placed.add(id));
+    return { row, ids };
+  });
+  const rest = podcastDraft().map((p) => p.id).filter((id) => !placed.has(id));
+  return { out, rest };
+}
+
+function renderPodRows() {
+  const box = $("podRows");
+  if (!box) return;
+  const pods = podcastDraft();
+  const { out, rest } = podRowsWithRest();
+  $("podRowCount").textContent = out.length ? `${out.length} قائمة` : "";
+  if (!pods.length) {
+    box.innerHTML = '<div class="card pad" style="color:var(--muted)">ضيف بودكاست الأول، وبعدين رتّبه في قوائم.</div>';
+    return;
+  }
+  box.innerHTML = out.map(({ row, ids }, i) => `
+<div class="card pad" style="margin-bottom:12px" data-podrow="${i}">
+  <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
+    <div class="field" style="margin:0;flex:1;min-width:180px">
+      <label>اسم القائمة</label>
+      <input type="text" data-rf="title" value="${esc(row.title || "")}" placeholder="مثال: بودكاست">
+    </div>
+    <div class="field" style="margin:0;flex:1;min-width:220px">
+      <label>شكل الكارت</label>
+      <select data-rf="style">${POD_STYLES.map((st) => `<option value="${st.key}" ${(row.style || "poster") === st.key ? "selected" : ""}>${st.label}</option>`).join("")}</select>
+    </div>
+    <button class="btn sm ghost" data-row-del>حذف القائمة</button>
+  </div>
+  <div style="font-weight:800;margin-bottom:8px">البودكاست في القائمة</div>
+  <div class="chips">
+    ${pods.map((p) => `<label class="chip${ids.includes(p.id) ? " on" : ""}" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px">
+      <input type="checkbox" data-row-pod="${esc(p.id)}" ${ids.includes(p.id) ? "checked" : ""} style="margin:0">
+      ${esc(p.title || "بدون اسم")}
+    </label>`).join("")}
+  </div>
+</div>`).join("") + (rest.length
+    ? `<div class="card pad" style="color:var(--muted)">${rest.length} بودكاست لسه مش في قائمة، وهما هيظهروا في آخر صف في التطبيق لحد ما تضيفهم.</div>`
+    : "");
+
+  box.querySelectorAll("[data-podrow]").forEach((card) => {
+    const i = +card.dataset.podrow;
+    const row = podRowsDraft()[i];
+    card.querySelectorAll("[data-rf]").forEach((el) => {
+      const key = el.dataset.rf;
+      const apply = () => { row[key] = el.value; };
+      el.oninput = apply;
+      el.onchange = async () => { apply(); await persist(true); renderPodRows(); };
+    });
+    card.querySelectorAll("[data-row-pod]").forEach((cb) => {
+      cb.onchange = async () => {
+        const id = cb.dataset.rowPod;
+        const list = Array.isArray(row.podcasts) ? row.podcasts : (row.podcasts = []);
+        if (cb.checked) {
+          if (!list.includes(id)) list.push(id);
+        } else {
+          row.podcasts = list.filter((x) => x !== id);
+        }
+        await persist(true);
+        renderPodRows();
+      };
+    });
+    card.querySelector("[data-row-del]").onclick = async () => {
+      if (!confirm("حذف القائمة دي؟ البودكاست اللي فيها هيرجع لآخر صف.")) return;
+      podRowsDraft().splice(i, 1);
+      await persist(true);
+      renderPodRows();
+    };
+  });
+}
+
+async function addPodRow() {
+  const rows = podRowsDraft();
+  rows.push({ id: "row-" + Date.now().toString(36), title: "بودكاست", style: "poster", podcasts: [] });
+  renderPodRows();
+  await persist(true);
+}
+
+async function addPodcast() {
+  const pods = podcastDraft();
+  pods.push({
+id: "pod-" + Date.now().toString(36),
+title: "",
+description: "",
+cover: null,
+episodes: [{ id: "e1", title: "", audio: null, durationMs: 0 }],
+  });
+  renderPods();
+  await persist(true);
+}
+
+async function moveHome(i, delta) {
+  const order = currentHomeOrder();
+  const j = i + delta;
+  if (j < 0 || j >= order.length) return;
+  [order[i], order[j]] = [order[j], order[i]];
+  lib.homeSections = order;
+  renderHome();
+  await persist(true);
+}
+
+async function hideHome(i) {
+  const order = currentHomeOrder();
+  order.splice(i, 1);
+  lib.homeSections = order;
+  renderHome();
+  await persist(true);
+}
+
+function resetHome() {
+  lib.homeSections = defaultHomeOrder();
+  renderHome();
+  return persist(true);
+}
+
+document.querySelectorAll(".tab").forEach((t) => {
+  t.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === t));
+["books", "authors", "home", "categories", "accounts"].forEach((k) => $("tab-" + k).classList.toggle("hidden", k !== t.dataset.tab));
+    if (t.dataset.tab === "accounts") loadAccounts();
+  });
+});
+
+boot();
+</script>
+</body>
+</html>
