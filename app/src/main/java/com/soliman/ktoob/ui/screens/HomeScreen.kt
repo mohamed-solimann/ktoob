@@ -385,6 +385,11 @@ private fun FeaturedCarousel(
 @Composable
 private fun FeaturedBannerCard(book: Book, onClick: () -> Unit, onPlay: () -> Unit) {
     val c = KtoobPalette.colors
+    // A card picture made in the dashboard is drawn for this shape (1080×647), so it fills
+    // the card edge to edge and carries its own words. Without one the banner falls back to
+    // the book cover, which is tall, so that one is shown whole on a dimmed copy of itself
+    // instead of being cropped.
+    val card = book.cardImageUrl
     Box(
         Modifier
             .fillMaxWidth()
@@ -397,34 +402,37 @@ private fun FeaturedBannerCard(book: Book, onClick: () -> Unit, onPlay: () -> Un
             author = book.author,
             colorStart = book.colorStart,
             colorEnd = book.colorEnd,
-            // The wide card picture if the dashboard has one, otherwise the book cover.
-            // The whole picture is shown, never cropped, so nothing he wrote on it is lost.
-            coverUrl = fitCardImage(book.cardImageUrl ?: book.coverUrl),
-            coverScale = ContentScale.Fit,
-            // The blown-up dimmed copy of the same picture fills the sides of the wide card.
-            backdropUrl = book.cardImageUrl ?: book.coverUrl,
+            coverUrl = card ?: fitCardImage(book.coverUrl),
+            coverScale = if (card != null) ContentScale.Crop else ContentScale.Fit,
+            backdropUrl = if (card != null) null else book.coverUrl,
             modifier = Modifier.fillMaxSize(),
             corner = 24.dp,
             showMark = false,
             showTitle = false,
         )
-        // The words sit on the artwork, so a soft shadow under them keeps them readable
-        // whatever the cover looks like.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.35f to Color.Transparent,
-                        0.72f to Color.Black.copy(alpha = 0.3f),
-                        1f to Color.Black.copy(alpha = 0.78f),
+        if (card == null) {
+            // The words sit on the artwork, so a soft shadow under them keeps them readable
+            // whatever the cover looks like.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.35f to Color.Transparent,
+                            0.72f to Color.Black.copy(alpha = 0.3f),
+                            1f to Color.Black.copy(alpha = 0.78f),
+                        )
                     )
-                )
-        )
+            )
+        }
         Row(
             Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
+            if (card != null) {
+                // His own picture already says the title, so the card stays as he designed it.
+                Spacer(Modifier.weight(1f))
+            } else {
             Column(Modifier.weight(1f)) {
                 Text(
                     book.title,
@@ -460,6 +468,7 @@ private fun FeaturedBannerCard(book: Book, onClick: () -> Unit, onPlay: () -> Un
                 )
             }
             Spacer(Modifier.width(12.dp))
+            }
             Box(
                 Modifier
                     .size(46.dp)
