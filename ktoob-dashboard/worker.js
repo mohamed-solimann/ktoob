@@ -523,6 +523,7 @@ function normalizeLibrary(input) {
       category: cat ? cat.name : cleanText(b.category, 60),
       tagline: cleanText(b.tagline, 300),
       cover: cleanUrl(b.cover),
+      cardImage: cleanUrl(b.cardImage),
       featured: !!b.featured,
       sections
     };
