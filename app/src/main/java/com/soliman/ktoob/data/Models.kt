@@ -57,6 +57,24 @@ data class Book(
 }
 
 /**
+ * The card picture the dashboard uploaded may carry a Cloudinary crop transform, which
+ * cuts the top and bottom of a tall picture. The banner wants the whole picture, so ask
+ * for a fit version of the same file instead. Already-saved books get the same fix
+ * without being re-uploaded, because this runs on the URL the library returns.
+ */
+fun fitCardImage(url: String?): String? {
+    if (url.isNullOrBlank()) return null
+    if (!url.contains("cloudinary.com")) return url
+    val marker = "/upload/"
+    val at = url.indexOf(marker)
+    if (at < 0) return url
+    val rest = url.substring(at + marker.length)
+    val slash = rest.indexOf('/')
+    if (slash < 0) return url
+    return url.substring(0, at + marker.length) + "c_fit,w_1080,h_647,q_auto,f_auto" + rest.substring(slash)
+}
+
+/**
  * A marked passage. Stored per book, keyed by section and paragraph, so it comes
  * back when the book is reopened and survives a restart.
  */

@@ -275,6 +275,13 @@ fun BookCover(
     showMark: Boolean = true,
     showTitle: Boolean = true,
     coverUrl: String? = null,
+    /** Crop fills the plate and cuts the edges; Fit shows the whole picture. */
+    coverScale: ContentScale = ContentScale.Crop,
+    /**
+     * The same picture, blown up and dimmed behind the whole one, so a tall picture shown
+     * whole in a wide card has its own colours on the sides instead of empty bars.
+     */
+    backdropUrl: String? = null,
 ) {
     val shape = RoundedCornerShape(corner)
     Box(
@@ -293,6 +300,15 @@ fun BookCover(
                     Brush.verticalGradient(listOf(Color(0x33000000), Color(0x00000000), Color(0x66000000)))
                 )
         )
+        if (backdropUrl != null) {
+            AsyncImage(
+                model = backdropUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.55f,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         if (!showTitle) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
@@ -346,7 +362,7 @@ fun BookCover(
             AsyncImage(
                 model = coverUrl,
                 contentDescription = title,
-                contentScale = ContentScale.Crop,
+                contentScale = coverScale,
                 modifier = Modifier.fillMaxSize(),
             )
         }

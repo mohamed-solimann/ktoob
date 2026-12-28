@@ -59,6 +59,7 @@ import kotlinx.coroutines.delay
 import com.soliman.ktoob.data.Book
 import com.soliman.ktoob.data.Episode
 import com.soliman.ktoob.data.HomeSections
+import com.soliman.ktoob.data.fitCardImage
 import com.soliman.ktoob.data.Podcast
 import com.soliman.ktoob.data.PodcastCardStyle
 import com.soliman.ktoob.data.PodcastSection
@@ -397,7 +398,11 @@ private fun FeaturedBannerCard(book: Book, onClick: () -> Unit, onPlay: () -> Un
             colorStart = book.colorStart,
             colorEnd = book.colorEnd,
             // The wide card picture if the dashboard has one, otherwise the book cover.
-            coverUrl = book.cardImageUrl ?: book.coverUrl,
+            // The whole picture is shown, never cropped, so nothing he wrote on it is lost.
+            coverUrl = fitCardImage(book.cardImageUrl ?: book.coverUrl),
+            coverScale = ContentScale.Fit,
+            // The blown-up dimmed copy of the same picture fills the sides of the wide card.
+            backdropUrl = book.cardImageUrl ?: book.coverUrl,
             modifier = Modifier.fillMaxSize(),
             corner = 24.dp,
             showMark = false,

@@ -1,5 +1,6 @@
 package com.soliman.ktoob
 
+import com.soliman.ktoob.data.fitCardImage
 import com.soliman.ktoob.data.parseLibraryJson
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -40,5 +41,22 @@ class CardImageTest {
         val books = parseLibraryJson(raw)
         assertNull(books[1].cardImageUrl)
         assertEquals("https://cdn.example/cover-b.jpg", books[1].coverUrl)
+    }
+
+    @Test
+    fun theBannerAsksForTheWholePictureInsteadOfACroppedOne() {
+        val cropped = "https://res.cloudinary.com/tlkr9ng3/image/upload/c_fill,w_1080,h_647,q_auto,f_auto/v1700000000/ktoob/covers/x.jpg"
+        assertEquals(
+            "https://res.cloudinary.com/tlkr9ng3/image/upload/c_fit,w_1080,h_647,q_auto,f_auto/v1700000000/ktoob/covers/x.jpg",
+            fitCardImage(cropped),
+        )
+        // A picture uploaded without any transform still gets the fit version.
+        assertEquals(
+            "https://res.cloudinary.com/tlkr9ng3/image/upload/c_fit,w_1080,h_647,q_auto,f_auto/x.jpg",
+            fitCardImage("https://res.cloudinary.com/tlkr9ng3/image/upload/v17/x.jpg"),
+        )
+        // Anything not on Cloudinary is left exactly as it is.
+        assertEquals("https://example.com/a.jpg", fitCardImage("https://example.com/a.jpg"))
+        assertNull(fitCardImage(null))
     }
 }
