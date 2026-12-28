@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.soliman.ktoob.data.Book
 import com.soliman.ktoob.ui.components.BookCover
 import com.soliman.ktoob.ui.components.GlassIconButton
+import com.soliman.ktoob.ui.components.ListenModeSwitch
 import com.soliman.ktoob.ui.theme.Cairo
 import com.soliman.ktoob.ui.theme.KtoobPalette
 import com.soliman.ktoob.ui.theme.KtoobTheme
@@ -65,6 +66,7 @@ fun PlayerScreen(
     onSkip: (Long) -> Unit,
     onClose: () -> Unit,
     onDownload: () -> Unit,
+    onOpenText: () -> Unit = {},
 ) {
     val c = KtoobPalette.colors
     Box(Modifier.fillMaxSize().background(c.bg)) {
@@ -152,29 +154,12 @@ fun PlayerScreen(
                 PillButton(icon = Icons.Rounded.Download, label = "أوفلاين", onClick = onDownload)
             }
 
-            Spacer(Modifier.height(16.dp))
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(if (c.isDark) Color(0x14FFFFFF) else Color(0x8CFFFFFF))
-                    .padding(14.dp),
-            ) {
-                Column {
-                    Text("التسجيل بصوت صاحب التطبيق", fontFamily = Cairo, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = c.text)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        if (!book.hasAudio && durationMs == 0L)
-                            "التسجيل هيظهر هنا أول ما ترفعه من لوحة التحكم. لحد ما يترفع، تقدر تقرا الملخص كامل من صفحة الكتاب."
-                        else
-                            "التسجيل متاح أوفلاين بعد التنزيل.",
-                        fontFamily = Cairo,
-                        fontSize = 11.sp,
-                        lineHeight = 18.sp,
-                        color = c.muted,
-                    )
-                }
-            }
+            Spacer(Modifier.height(18.dp))
+            ListenModeSwitch(
+                audioActive = true,
+                onText = onOpenText,
+                onAudio = {},
+            )
             Spacer(Modifier.height(18.dp))
         }
     }

@@ -47,6 +47,7 @@ import com.soliman.ktoob.ui.screens.ExploreScreen
 import com.soliman.ktoob.ui.screens.HomeScreen
 import com.soliman.ktoob.ui.screens.PodcastScreen
 import com.soliman.ktoob.ui.screens.LibraryScreen
+import com.soliman.ktoob.ui.components.MiniPlayerBar
 import com.soliman.ktoob.ui.screens.PlayerScreen
 import com.soliman.ktoob.ui.screens.ReaderScreen
 import com.soliman.ktoob.ui.screens.SettingsScreen
@@ -931,6 +932,23 @@ class ScreenshotTest {
             book = books.first(), isPlaying = true, positionMs = 72_000, durationMs = 154_000, speed = 1.25f,
             onPlayPause = {}, onSeek = {}, onSpeed = {}, onSkip = {}, onClose = {}, onDownload = {},
         )
+    }
+
+    @Test
+    fun miniPlayer() = shot("22_mini_player") {
+        Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomCenter) {
+            MiniPlayerBar(
+                title = "الفكرة الأساسية",
+                subtitle = "ديفيد غوجينز",
+                coverUrl = null,
+                colorStart = 0xFF1D2B3A,
+                colorEnd = 0xFF0E1620,
+                isPlaying = true,
+                progress = 0.42f,
+                onPlayPause = {},
+                onOpen = {},
+            )
+        }
     }
 
     @Test

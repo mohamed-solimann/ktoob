@@ -60,6 +60,7 @@ import com.soliman.ktoob.data.HomeSections
 import com.soliman.ktoob.data.Podcast
 import com.soliman.ktoob.data.PodcastSection
 import com.soliman.ktoob.data.RemoteBookRepository
+import com.soliman.ktoob.data.fitCardImage
 import com.soliman.ktoob.data.SampleLibrary
 import com.soliman.ktoob.playback.KtoobPlaybackService
 import com.soliman.ktoob.auth.GoogleSignIn
@@ -76,6 +77,7 @@ import com.soliman.ktoob.ui.screens.BookScreen
 import com.soliman.ktoob.ui.screens.ExploreScreen
 import com.soliman.ktoob.ui.screens.HomeScreen
 import com.soliman.ktoob.ui.screens.LibraryScreen
+import com.soliman.ktoob.ui.components.MiniPlayerBar
 import com.soliman.ktoob.ui.screens.PlayerScreen
 import com.soliman.ktoob.ui.screens.PodcastScreen
 import com.soliman.ktoob.ui.screens.ProfileScreen
@@ -114,6 +116,9 @@ class PlayerHub {
     var durationMs by mutableStateOf(0L)
     var speed by mutableStateOf(1f)
     var currentBookId by mutableStateOf<String?>(null)
+    /** The title and the line under it of whatever is playing right now. */
+    var title by mutableStateOf("")
+    var subtitle by mutableStateOf("")
 }
 
 @Composable
@@ -144,6 +149,9 @@ fun rememberPlayerHub(): PlayerHub {
                 hub.isPlaying = c.isPlaying
                 hub.positionMs = c.currentPosition.coerceAtLeast(0L)
                 hub.durationMs = c.duration.coerceAtLeast(0L)
+                val meta = c.currentMediaItem?.mediaMetadata
+                hub.title = meta?.title?.toString().orEmpty()
+                hub.subtitle = meta?.artist?.toString().orEmpty()
             }
             delay(500)
         }
@@ -613,12 +621,35 @@ fun KtoobApp() {
                         },
                         onClose = { goBack() },
                         onDownload = {},
+                        onOpenText = { open(Route.Reader(book.id)) },
                     )
                 }
             }
 
             val showBar = current is Route.Home || current is Route.Explore ||
                 current is Route.Library || current is Route.Account
+            // The sound keeps going when he leaves the player, so a small bar stays over the
+            // navigation with the way back into it.
+            val playingBook = books.firstOrNull { it.id == hub.currentBookId }
+            val showMini = current !is Route.Player && (hub.title.isNotBlank() || playingBook != null)
+            if (showMini) {
+                MiniPlayerBar(
+                    title = hub.title.ifBlank { playingBook?.title.orEmpty() },
+                    subtitle = hub.subtitle.ifBlank { playingBook?.author.orEmpty() },
+                    coverUrl = playingBook?.let { fitCardImage(it.cardImageUrl) ?: it.coverUrl },
+                    colorStart = playingBook?.colorStart ?: 0xFF1D2B3A,
+                    colorEnd = playingBook?.colorEnd ?: 0xFF0E1620,
+                    isPlaying = hub.isPlaying,
+                    progress = if (hub.durationMs > 0) hub.positionMs.toFloat() / hub.durationMs else 0f,
+                    onPlayPause = {
+                        hub.controller?.let { c -> if (c.isPlaying) c.pause() else c.play() }
+                    },
+                    onOpen = { playingBook?.let { open(Route.Player(it.id)) } },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = if (showBar) 104.dp else 22.dp),
+                )
+            }
             if (showBar) {
                 KtoobBottomBar(
                     current = current,
