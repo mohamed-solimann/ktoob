@@ -510,8 +510,7 @@ function normalizeLibrary(input) {
       heading: cleanText(s && s.heading, 200),
       text: cleanText(s && s.text, 4e4),
       audio: cleanUrl(s && s.audio),
-      audioMs: Math.max(0, Math.round(Number(s && s.audioMs) || 0)),
-      sentenceStarts: (Array.isArray(s && s.sentenceStarts) ? s.sentenceStarts : []).map((v) => Math.max(0, Math.round(Number(v) || 0))).slice(0, 400),
+      audioMs: Math.max(0, Math.round(Number(s && s.audioMs) || 0))
     }));
     return {
       id: cleanText(b.id, 60),

@@ -122,10 +122,7 @@ internal fun parseLibraryJson(raw: String): List<Book> {
                     .split("\r\n\r\n", "\n\n", "\n")
                     .map { it.trim() }
                     .filter { it.isNotEmpty() }
-                val starts = s.optJSONArray("sentenceStarts")?.let { arr ->
-                    (0 until arr.length()).map { arr.optLong(it) }.filter { it >= 0L }
-                } ?: emptyList()
-                if (paragraphs.isNotEmpty()) sections.add(SummarySection(heading, paragraphs, starts))
+                if (paragraphs.isNotEmpty()) sections.add(SummarySection(heading, paragraphs))
                 val audio = s.optString("audio")
                 if (audio.startsWith("http")) {
                     audioUrls.add(audio)
