@@ -89,7 +89,6 @@ fun BookScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var tab by remember(book.id) { mutableStateOf(0) }
-    var expanded by remember(book.id) { mutableStateOf(false) }
 
     val progress by remember {
         derivedStateOf {
@@ -141,7 +140,7 @@ fun BookScreen(
                 item { BookTabs(tab) { tab = it } }
                 when (tab) {
                     0 -> {
-                        item { SummaryBody(book, expanded, fontScale) { expanded = !expanded } }
+                        item { SummaryBody(book, fontScale) }
                         item { SuitableCard(book) }
                         if (suggested.isNotEmpty()) {
                             item { SectionTitle("مقترح لك") }
@@ -423,42 +422,30 @@ private fun BookTabs(selected: Int, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-private fun SummaryBody(book: Book, expanded: Boolean, fontScale: Float, onToggle: () -> Unit) {
+private fun SummaryBody(book: Book, fontScale: Float) {
     val c = KtoobPalette.colors
-    val all = book.sections
-    val shown = if (expanded) all else all.take(1)
+    val first = book.sections.firstOrNull() ?: return
+    // Only a taste of the idea here: four lines, then the whole summary is in the reader
+    // behind the «قراءة» button.
     Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
-        shown.forEach { section ->
-            Text(
-                section.heading,
-                fontFamily = Cairo,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 15.sp,
-                color = c.text,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-            section.paragraphs.forEach { paragraph ->
-                Text(
-                    paragraph,
-                    fontFamily = Amiri,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = (17 * fontScale).sp,
-                    lineHeight = (30 * fontScale).sp,
-                    color = c.text.copy(alpha = 0.92f),
-                    modifier = Modifier.padding(bottom = 12.dp),
-                )
-            }
-        }
-        if (all.size > 1) {
-            Text(
-                if (expanded) "أقل" else "اقرأ المزيد",
-                fontFamily = Cairo,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-                color = c.yellow,
-                modifier = Modifier.clip(CircleShape).tapSurface(onToggle).padding(vertical = 6.dp, horizontal = 4.dp),
-            )
-        }
+        Text(
+            first.heading,
+            fontFamily = Cairo,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 15.sp,
+            color = c.text,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+        Text(
+            first.paragraphs.firstOrNull().orEmpty(),
+            fontFamily = Amiri,
+            fontWeight = FontWeight.Normal,
+            fontSize = (17 * fontScale).sp,
+            lineHeight = (30 * fontScale).sp,
+            color = c.text.copy(alpha = 0.92f),
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

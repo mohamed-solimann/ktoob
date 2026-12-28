@@ -239,7 +239,7 @@ class ScreenshotTest {
     }
 
     @Test
-    fun bookExpanded() {
+    fun bookSummaryIsShort() {
         dark = false
         composeRule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -253,16 +253,19 @@ class ScreenshotTest {
         }
         composeRule.onAllNodes(hasScrollToIndexAction())[0].performScrollToIndex(7)
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("اقرأ المزيد").performClick()
-        composeRule.waitForIdle()
+        // The idea is a taste of four lines now; the whole summary is behind «قراءة».
         org.junit.Assert.assertTrue(
-            "expanded state",
-            composeRule.onAllNodesWithText("أقل").fetchSemanticsNodes().isNotEmpty(),
+            "the old expand toggle is gone",
+            composeRule.onAllNodesWithText("اقرأ المزيد").fetchSemanticsNodes().isEmpty(),
         )
-        composeRule.onRoot().captureRoboImage("build/screenshots/03b_book_expanded_light.png")
+        org.junit.Assert.assertTrue(
+            "the section heading is still there",
+            composeRule.onAllNodesWithText("الفكرة الأساسية").fetchSemanticsNodes().isNotEmpty(),
+        )
+        composeRule.onRoot().captureRoboImage("build/screenshots/03b_book_summary_light.png")
         dark = true
         composeRule.waitForIdle()
-        composeRule.onRoot().captureRoboImage("build/screenshots/03b_book_expanded_dark.png")
+        composeRule.onRoot().captureRoboImage("build/screenshots/03b_book_summary_dark.png")
     }
 
     @Test
