@@ -45,6 +45,8 @@ data class Book(
     val audioUrls: List<String> = emptyList(),
     /** Headings for [audioUrls], in the same order. */
     val audioTitles: List<String> = emptyList(),
+    /** How long each section's recording is, in the same order as [sections]. */
+    val audioDurationsMs: List<Long> = emptyList(),
 ) {
     val hasAudio: Boolean
         get() = audioUrls.isNotEmpty() || audioAsset != null
@@ -54,6 +56,18 @@ data class Book(
 
     val readingMinutes: Int
         get() = (words / 180).coerceAtLeast(1)
+
+    /**
+     * The real length of the whole book as a recording, or null when the book is not
+     * recorded all the way through. The cards show this instead of the reading estimate,
+     * because it is what listening to the book actually takes.
+     */
+    val listeningMs: Long?
+        get() {
+            if (sections.isEmpty() || audioDurationsMs.size != sections.size) return null
+            if (audioDurationsMs.any { it <= 0L }) return null
+            return audioDurationsMs.sum()
+        }
 
     val plainText: String
         get() = sections.joinToString("\n\n") { s ->
@@ -184,3 +198,17 @@ object HomeSections {
         CATEGORIES,
     )
 }
+
+/** A length as minutes and seconds, like 15:48, for the listening time on the cards. */
+fun formatLength(ms: Long): String {
+    val total = (ms / 1000L).coerceAtLeast(0L)
+    return "%d:%02d".format(total / 60, total % 60)
+}
+
+/** The length line on a card: the real listening time, or the reading estimate. */
+fun Book.lengthLabel(): String =
+    listeningMs?.let { "استماع ${formatLength(it)}" } ?: "$readingMinutes دقيقة قراءة"
+
+/** Just the length, for a place that already shows a headphone beside it. */
+fun Book.lengthShort(): String =
+    listeningMs?.let { formatLength(it) } ?: "$readingMinutes دقيقة"

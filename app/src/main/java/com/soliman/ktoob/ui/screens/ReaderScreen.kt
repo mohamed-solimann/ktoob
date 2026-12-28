@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.soliman.ktoob.data.Book
+import com.soliman.ktoob.data.lengthLabel
 import com.soliman.ktoob.data.Highlight
 import com.soliman.ktoob.data.markAt
 import androidx.compose.ui.platform.testTag
@@ -290,7 +291,7 @@ fun ReaderScreen(
                             }
                             Spacer(Modifier.width(12.dp))
                             Text(
-                                "الملخص الكامل · ${book.readingMinutes} دقيقة",
+                                "الملخص الكامل · ${book.lengthLabel()}",
                                 fontFamily = Cairo,
                                 fontSize = 11.sp,
                                 color = c.muted,

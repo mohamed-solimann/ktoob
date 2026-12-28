@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.soliman.ktoob.data.Book
+import com.soliman.ktoob.data.lengthShort
 import com.soliman.ktoob.ui.components.BookCover
 import com.soliman.ktoob.ui.components.GlassCard
 import com.soliman.ktoob.ui.components.KtoobBackdrop
@@ -526,7 +527,7 @@ private fun SuggestedCard(book: Book, onClick: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Headphones, contentDescription = null, tint = c.muted, modifier = Modifier.size(11.dp))
             Spacer(Modifier.width(4.dp))
-            Text("${book.readingMinutes} دقيقة", fontFamily = Cairo, fontSize = 10.sp, color = c.muted)
+            Text(book.lengthShort(), fontFamily = Cairo, fontSize = 10.sp, color = c.muted)
         }
     }
 }

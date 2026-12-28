@@ -114,6 +114,7 @@ internal fun parseLibraryJson(raw: String): List<Book> {
         val sections = ArrayList<SummarySection>()
         val audioUrls = ArrayList<String>()
         val audioTitles = ArrayList<String>()
+        val audioDurations = ArrayList<Long>()
         if (sectionsJson != null) {
             for (j in 0 until sectionsJson.length()) {
                 val s = sectionsJson.optJSONObject(j) ?: continue
@@ -122,7 +123,10 @@ internal fun parseLibraryJson(raw: String): List<Book> {
                     .split("\r\n\r\n", "\n\n", "\n")
                     .map { it.trim() }
                     .filter { it.isNotEmpty() }
-                if (paragraphs.isNotEmpty()) sections.add(SummarySection(heading, paragraphs))
+                if (paragraphs.isNotEmpty()) {
+                    sections.add(SummarySection(heading, paragraphs))
+                    audioDurations.add(s.optLong("audioMs"))
+                }
                 val audio = s.optString("audio")
                 if (audio.startsWith("http")) {
                     audioUrls.add(audio)
@@ -152,6 +156,7 @@ internal fun parseLibraryJson(raw: String): List<Book> {
                 } ?: emptyList(),
                 audioUrls = audioUrls,
                 audioTitles = audioTitles,
+                audioDurationsMs = audioDurations,
             )
         )
     }

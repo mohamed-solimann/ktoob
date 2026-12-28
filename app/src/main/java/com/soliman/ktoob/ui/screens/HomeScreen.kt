@@ -60,6 +60,9 @@ import com.soliman.ktoob.data.Book
 import com.soliman.ktoob.data.Episode
 import com.soliman.ktoob.data.HomeSections
 import com.soliman.ktoob.data.fitCardImage
+import com.soliman.ktoob.data.formatLength
+import com.soliman.ktoob.data.lengthLabel
+import com.soliman.ktoob.data.lengthShort
 import com.soliman.ktoob.data.Podcast
 import com.soliman.ktoob.data.PodcastCardStyle
 import com.soliman.ktoob.data.PodcastSection
@@ -459,7 +462,7 @@ private fun FeaturedBannerCard(book: Book, onClick: () -> Unit, onPlay: () -> Un
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "${book.author} · ${book.readingMinutes} دقيقة قراءة",
+                    "${book.author} · ${book.lengthLabel()}",
                     fontFamily = Cairo,
                     fontSize = 12.sp,
                     maxLines = 1,
@@ -520,7 +523,7 @@ fun BookRow(book: Book, onClick: () -> Unit, onPlay: () -> Unit) {
                             .padding(horizontal = 8.dp, vertical = 3.dp),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("${book.readingMinutes} دقيقة", fontFamily = Cairo, fontSize = 10.sp, color = c.muted)
+                    Text(book.lengthShort(), fontFamily = Cairo, fontSize = 10.sp, color = c.muted)
                 }
             }
             GlassIconButton(Icons.Rounded.PlayArrow, size = 38.dp, onClick = onPlay)
@@ -599,7 +602,7 @@ private fun PortraitBookCard(book: Book, onClick: () -> Unit, onPlay: () -> Unit
         ) {
             Icon(Icons.Rounded.Headphones, contentDescription = null, tint = c.onYellow, modifier = Modifier.size(11.dp))
             Spacer(Modifier.width(4.dp))
-            Text("${book.readingMinutes} دقيقة", fontFamily = Cairo, fontSize = 10.sp, color = c.onYellow)
+            Text(book.lengthShort(), fontFamily = Cairo, fontSize = 10.sp, color = c.onYellow)
         }
     }
 }
@@ -740,7 +743,11 @@ private fun ContinueCard(
                     color = c.text,
                 )
                 Text(
-                    "استماع · ${book.readingMinutes} دقيقة متبقية",
+                    // What is left of the recording, not of the reading estimate.
+                    "استماع · " + (
+                        book.listeningMs?.let { formatLength((it * (1f - progress)).toLong()) + " متبقية" }
+                            ?: "${book.readingMinutes} دقيقة متبقية"
+                        ),
                     fontFamily = Cairo,
                     fontSize = 11.sp,
                     color = c.muted,
