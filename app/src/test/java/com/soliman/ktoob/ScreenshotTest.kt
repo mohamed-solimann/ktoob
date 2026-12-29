@@ -321,6 +321,11 @@ class ScreenshotTest {
             author = o.getString("author"),
             tagline = o.getString("tagline"),
             sections = secs,
+            audioUrls = secs.mapIndexed { i, _ -> "https://res.cloudinary.com/tlkr9ng3/video/upload/ktoob/audio/ch${i + 1}.mp3" },
+            audioTitles = secs.map { it.heading },
+            audioDurationsMs = o.getJSONArray("sections").let { a ->
+                (0 until a.length()).map { i -> a.getJSONObject(i).optLong("audioMs") }
+            },
         )
     }
 
