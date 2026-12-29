@@ -407,9 +407,35 @@ function renderAll() {
   $("statusLine").textContent = `${lib.books.length} كتاب · ${audios} تسجيل صوتي · ${words.toLocaleString("ar-EG")} كلمة — أي حفظ بيظهر في التطبيق على طول`;
 }
 
+// Things he removed by hand in this tab. Everything else that the server already has
+// (a recording, a cover, a card picture) is kept when this tab saves, because a tab left
+// open for a day must not wipe work done in the meantime.
+const removedMedia = new Set();
+
 async function persist(silent) {
   setBusy(1);
   try {
+    try {
+      const fresh = await api("/api/library");
+      if (fresh && Array.isArray(fresh.books)) {
+        const theirs = new Map(fresh.books.map((b) => [b.id, b]));
+        lib.books.forEach((b) => {
+          const other = theirs.get(b.id);
+          if (!other) return;
+          if (!b.cover && other.cover && !removedMedia.has(b.id + "#cover")) b.cover = other.cover;
+          if (!b.cardImage && other.cardImage && !removedMedia.has(b.id + "#card")) b.cardImage = other.cardImage;
+          const otherSecs = new Map((other.sections || []).map((x) => [x.id, x]));
+          (b.sections || []).forEach((sec) => {
+            const o = otherSecs.get(sec.id);
+            if (!o || !o.audio) return;
+            if (removedMedia.has(b.id + "/" + sec.id + "#audio")) return;
+            if (!sec.audio) { sec.audio = o.audio; sec.audioMs = o.audioMs; }
+          });
+        });
+      }
+    } catch (e) {
+      // Offline or the read failed: save what this tab has rather than refusing.
+    }
     await api("/api/library", {
       method: "PUT",
       headers: { "content-type": "application/json" },
@@ -685,10 +711,10 @@ function renderEditor() {
   });
   $("f-cover-btn").addEventListener("click", () => pickCover());
   const del = $("f-cover-del");
-  if (del) del.addEventListener("click", () => { draft.cover = null; renderEditor(); });
+  if (del) del.addEventListener("click", () => { draft.cover = null; removedMedia.add(draft.id + "#cover"); renderEditor(); });
   $("f-card-btn").addEventListener("click", () => pickCardImage());
   const cardDel = $("f-card-del");
-  if (cardDel) cardDel.addEventListener("click", () => { draft.cardImage = null; renderEditor(); });
+  if (cardDel) cardDel.addEventListener("click", () => { draft.cardImage = null; removedMedia.add(draft.id + "#card"); renderEditor(); });
   const cardPrev = $("f-card-preview");
   if (cardPrev) cardPrev.innerHTML = draft.cardImage
     ? '<img src="' + esc(draft.cardImage) + '" alt="">'
@@ -814,7 +840,7 @@ function renderSections() {
     });
     box.querySelector('[data-act="audio"]').addEventListener("click", () => pickAudio(s, box));
     const ad = box.querySelector('[data-act="audio-del"]');
-    if (ad) ad.addEventListener("click", () => { s.audio = null; s.audioMs = 0; renderSections(); });
+    if (ad) ad.addEventListener("click", () => { s.audio = null; s.audioMs = 0; removedMedia.add(draft.id + "/" + s.id + "#audio"); renderSections(); });
     list.appendChild(box);
   });
 }
