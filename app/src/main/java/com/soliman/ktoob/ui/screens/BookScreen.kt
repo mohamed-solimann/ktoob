@@ -478,7 +478,18 @@ private fun SuitableCard(book: Book) {
                 Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = c.yellow, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(row, fontFamily = Cairo, fontSize = 12.5.sp, color = c.text.copy(alpha = 0.85f))
+                    // A long line (his tagline can be a whole sentence) wraps inside the card
+                    // instead of running past its edge.
+                    Text(
+                        row,
+                        fontFamily = Cairo,
+                        fontSize = 12.5.sp,
+                        lineHeight = 18.sp,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        color = c.text.copy(alpha = 0.85f),
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }

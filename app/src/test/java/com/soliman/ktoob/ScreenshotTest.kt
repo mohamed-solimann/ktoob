@@ -301,6 +301,54 @@ class ScreenshotTest {
         )
     }
 
+    /** The real «فاتتني صلاة» book as it stands in the library, all 15 chapters. */
+    private fun salahBook(): com.soliman.ktoob.data.Book {
+        val raw = javaClass.classLoader!!.getResource("salah.json")!!.readText()
+        val o = org.json.JSONObject(raw)
+        val secs = o.getJSONArray("sections").let { a ->
+            (0 until a.length()).map { i ->
+                val s = a.getJSONObject(i)
+                com.soliman.ktoob.data.SummarySection(
+                    s.getString("heading"),
+                    s.getString("text").split("\n\n").map { it.trim() }.filter { it.isNotEmpty() },
+                )
+            }
+        }
+        return books.first { it.id == "cant-hurt-me" }.copy(
+            id = "b0df2xli",
+            title = o.getString("title"),
+            originalTitle = "",
+            author = o.getString("author"),
+            tagline = o.getString("tagline"),
+            sections = secs,
+        )
+    }
+
+    @Test
+    fun salahBookPage() = shot("26_salah_book") {
+        BookScreen(
+            book = salahBook(), saved = false, fontScale = 1f, onBack = {}, onToggleSave = {},
+            onPlay = {}, onProgress = {}, allBooks = books, onOpenBook = {}, downloaded = false,
+        )
+    }
+
+    @Test
+    fun salahReaderListsEveryChapter() {
+        val book = salahBook()
+        org.junit.Assert.assertEquals("15 chapters", 15, book.sections.size)
+        org.junit.Assert.assertTrue(
+            "first chapter heading",
+            book.sections.first().heading.startsWith("الفصل الأول"),
+        )
+        org.junit.Assert.assertTrue(
+            "last chapter heading",
+            book.sections.last().heading.startsWith("الفصل الخامس عشر"),
+        )
+        shot("27_salah_reader") {
+            ReaderScreen(book = book, fontScale = 1f, onBack = {}, onListen = {})
+        }
+    }
+
     @Test
     fun readerLargeText() = shot("07c_reader_large") {
         ReaderScreen(book = books.first(), fontScale = 1.3f, onBack = {}, onListen = {})
